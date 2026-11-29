@@ -72,7 +72,11 @@ Chart, exactly as implemented:
   can render as no bar.
 - A filled cell is `██ `, an empty cell is three spaces.
 - Y-axis gutter is `{value:>6} ┤ `; baseline is `       └` + `───` per bar.
-- X labels are minutes; above 15 events only every third bar is labelled.
+- X labels are `HH:MM`, on every second bar. Five columns of label fit in the six
+  columns spanned by two bar slots, so labels do not overlap at any window size; a
+  label on the final bar can overhang the baseline by two columns. #4 replaced the
+  original minute-only labels, which looked like noise once a window crossed an hour;
+  the title still names the day at each end when the window crosses midnight.
 - The chart title carries **window provenance** — `last 20 of 25 · 20:35-22:48` when
   the log is longer than the window, `6 events · 09:00-09:05` when it is not, and
   `no events yet` with no log. Added by #11; it is the only place a reader learns
@@ -172,8 +176,8 @@ The gate for every change to what the dashboard draws:
    log shorter than the window draws identically at any `MAX_BARS` at or above its
    length, so the short frame alone cannot see a window change. The `verbatim` entries
    were captured from the original script at `778c6ab`; the authorised frame advances
-   by decision — `v2` from #11, `v3` from #12, `v4` from #13 — and every superseded
-   frame stays in the repo.
+   by decision — `v2` from #11, `v3` from #12, `v4` from #13, `v5` from #4 — and
+   every superseded frame stays in the repo.
 4. Changing a constant in §3 — a hex, `MAX_BARS`, `CHART_HEIGHT`, a zone size — fails
    that golden test, because no decision authorises it.
 5. A change a human has accepted lands by **supersession**: run

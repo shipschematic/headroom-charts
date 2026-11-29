@@ -119,18 +119,21 @@ def make_vertical_chart(events):
     # X-Axis baseline
     chart.append("       └" + "───" * len(events) + "\n", style=RUST)
     
-    # X-Axis labels (Time)
+    # X-Axis labels (Time). HH:MM needs five columns; two three-column bar slots
+    # give six, so every second bar can carry a label without overlap or a wider
+    # label row than the baseline. Thinning never shortens the string to minutes.
     chart.append("        ", style=RUST)
-    for i, e in enumerate(events):
-        ts = e.get("ts", "")[11:16] # Extract HH:MM
-        # If we have many bars, show fewer labels to prevent overlap
-        if len(events) > 15:
-            if i % 3 == 0:
-                chart.append(f"{ts[3:]:>3}", style=TEXT_FG) # Just :MM
-            else:
-                chart.append("   ")
-        else:
-            chart.append(f"{ts[-2:]:>3}", style=TEXT_FG) # Just MM
+    label_width = 5
+    bar_width = 3
+    label_every = 2
+    cursor = 0
+    for i in range(0, len(events), label_every):
+        start = i * bar_width
+        ts = events[i].get("ts", "")[11:16] # Extract HH:MM
+        chart.append(" " * (start - cursor))
+        chart.append(f"{ts:<{label_width}}", style=TEXT_FG)
+        cursor = start + label_width
+    chart.append(" " * max(0, len(events) * bar_width - cursor))
 
     return chart
 

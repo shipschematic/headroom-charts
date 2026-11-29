@@ -42,6 +42,7 @@ headroom-charts/
     ├── golden/frame_*.v2.txt     # superseded forward by #11
     ├── golden/frame_*.v3.txt     # superseded forward by #12
     ├── golden/frame_*.v4.txt     # superseded forward by #13
+    ├── golden/frame_*.v5.txt     # superseded forward by #4
     ├── fidelity_gate.py          # resolves the authorised baseline, compares frames
     ├── capture_baseline.py       # records a superseding baseline against an issue
     ├── test_cost_caveat.py       # the cost figure is caveated, not recalculated
@@ -49,6 +50,7 @@ headroom-charts/
     ├── test_kpi_scoping.py       # window sums and lifetime anchors, separately labelled
     ├── test_parity.py            # palette, constants, entry points, live loop
     ├── test_theme.py             # --theme flag and rendered contrast
+    ├── test_time_axis.py         # HH:MM labels stay readable across an hour
     └── test_window_provenance.py # the screen says which events it sums
 ```
 
@@ -97,7 +99,10 @@ changes" to "this only changes by decision".
 only proves one is *claimed*. The control is the diff: `capture_baseline.py` adds a
 manifest entry and a new file under `tests/golden/`, and both are visible to a human
 reviewer. A frame change whose manifest line cites nothing real is the thing review is
-for, not the thing the resolver catches.
+for, not the thing the resolver catches. `rendered_from` is `HEAD` at capture time —
+the base commit the edit was made against, not a commit that already contains the new
+frame. The pixels come from the working tree; the hash records which baseline the
+change supersedes.
 
 Confirmed again in a pty after #11–#13: the root script and the `headroom-charts`
 console command, run against the same events file at 100×30 truecolour, emitted
@@ -134,7 +139,8 @@ Defect 4 stays open. Three further gaps — the
 window never said which events it summed, a window sum could fall while the log grew,
 and the cost figure carried none of `headroom`'s pricing caveat — were found while
 reconciling the screen against `headroom` on 2026-10-28 and are closed by #11, #12
-and #13.
+and #13. Defect 6 is closed by #4, which puts `HH:MM` on the axis; its new frame is
+recorded as `v5`.
 
 1. **The events table always clips.** The footer is allocated 8 rows but 5 data rows
    plus header and separator need 10, so **3 of 5 events are ever shown** — measured
@@ -156,8 +162,10 @@ and #13.
    `--file`, `--bars`, `--height` and `--interval` to the installed command and the
    `python -m` entry point; the root shim stays argument-free. Defaults reproduce the
    original frame.
-6. **Minute-only labels across an hour.** A real window crossing 21:06 to 01:02
-   rendered as `23 02 08 14 21 55 44` — correct, and unreadable. Issue #4.
+6. **Minute-only labels across an hour — fixed by #4.** A real window crossing
+   21:06 to 01:02 rendered as `23 02 08 14 21 55 44` — correct, and unreadable.
+   The axis now prints `HH:MM` every second bar; thinning keeps labels from
+   overlapping instead of shortening the string. The v5 frames authorise it.
 
 ## 6. Release flow
 

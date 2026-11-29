@@ -90,7 +90,8 @@ a large event rolls off the left edge, it can fall while the log only grew. The
 `lifetime` line under it sums the bounded tail read on the last repaint (1 MiB by
 default), which reconciles with `headroom`'s own summary for logs inside that window.
 The chart title states which events are in the window; a
-window crossing midnight names the day on each end.
+window crossing midnight names the day on each end. Chart labels show `HH:MM` every
+second bar, so an hour change stays readable.
 
 Cost figures are **list-price ceilings**, mirroring `headroom`'s caveat: some events are
 priced at flat list price, so the real saving is likely lower.

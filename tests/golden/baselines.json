@@ -1,7 +1,7 @@
 {
   "authorized": [
-    "frame_100x30.v4.txt",
-    "frame_long_100x30.v4.txt"
+    "frame_100x30.v5.txt",
+    "frame_long_100x30.v5.txt"
   ],
   "baselines": [
     {
@@ -79,6 +79,26 @@
       "date": "2026-10-28",
       "rendered_from": "28c47e0",
       "note": "Rendered by app.py at 28c47e0, authorised by #13."
+    },
+    {
+      "file": "frame_100x30.v5.txt",
+      "fixture": "events.jsonl",
+      "status": "superseding",
+      "supersedes": "frame_100x30.v4.txt",
+      "authorized_by": "#4",
+      "date": "2026-11-29",
+      "rendered_from": "755b836",
+      "note": "Rendered by app.py at 755b836, authorised by #4."
+    },
+    {
+      "file": "frame_long_100x30.v5.txt",
+      "fixture": "events_long.jsonl",
+      "status": "superseding",
+      "supersedes": "frame_long_100x30.v4.txt",
+      "authorized_by": "#4",
+      "date": "2026-11-29",
+      "rendered_from": "755b836",
+      "note": "Rendered by app.py at 755b836, authorised by #4."
     }
   ]
 }
