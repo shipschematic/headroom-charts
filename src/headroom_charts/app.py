@@ -27,19 +27,53 @@ MODEL_FG = MAROON
 SAVINGS_FILE = os.path.expanduser("~/.headroom/savings_events.jsonl")
 MAX_BARS = 20 # How many recent events to show in the chart
 CHART_HEIGHT = 10 # Height of the vertical bars
+INTERVAL = 1.0 # Seconds between repaints
+TAIL_BYTES = 1024 * 1024 # Bounded tail: one MiB of the log, not the whole file
 
-def get_events():
-    # Every event on disk. The caller takes the last MAX_BARS for the window and keeps
-    # the full list for the lifetime anchor, so the screen can show both scopes. The old
-    # last-100 cap never changed the plotted window (20 < 100) and under-reported totals.
+def configure(path=None, bars=None, height=None, interval=None):
+    # Settings land on the renderer module, like the theme roles do, so every entry
+    # point keeps sharing one drawing path and the default frame stays byte-identical.
+    global SAVINGS_FILE, MAX_BARS, CHART_HEIGHT, INTERVAL
+    if path is not None:
+        SAVINGS_FILE = os.path.expanduser(path)
+    if bars is not None:
+        MAX_BARS = bars
+    if height is not None:
+        CHART_HEIGHT = height
+    if interval is not None:
+        INTERVAL = interval
+
+def get_events(path=None):
+    # Read the last TAIL_BYTES only: the log grows without bound, but a repaint needs
+    # neither its head nor a whole-file read. The caller takes the last MAX_BARS for the
+    # window and keeps the rest of the tail for the lifetime anchor.
+    source = SAVINGS_FILE if path is None else path
     events = []
-    if os.path.exists(SAVINGS_FILE):
-        with open(SAVINGS_FILE, "r") as f:
-            for line in f:
-                try:
-                    events.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
+    if not os.path.exists(source):
+        return events
+    with open(source, "rb") as f:
+        size = os.fstat(f.fileno()).st_size
+        start = max(0, size - TAIL_BYTES)
+        f.seek(start)
+        raw = f.read()
+        first_line_complete = True
+        if start:
+            f.seek(start - 1)
+            first_line_complete = f.read(1) == b"\n"
+    # Split on the newline byte only. str.splitlines() also splits on U+0085 and
+    # U+2028, which can occur inside a JSON string and would drop a valid event.
+    lines = raw.split(b"\n")
+    # A window starting mid-line holds a fragment, not an event. Only drop the first
+    # line when the byte before the window proves it is a fragment.
+    if start and not first_line_complete:
+        lines = lines[1:]
+    for line in lines:
+        try:
+            event = json.loads(line.decode("utf-8", errors="replace"))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(event, dict):
+            events.append(event)
     return events
 
 def window_note(events, total):
@@ -175,11 +209,11 @@ def run():
     # `q` closes it like htop does too; the wait is the one-second tick, so a quit
     # lands immediately instead of on the next repaint. Ctrl-C still works.
     with QuitKey() as keys, Live(
-        generate_dashboard(), refresh_per_second=1, screen=True
+        generate_dashboard(), refresh_per_second=1.0 / INTERVAL, screen=True
     ) as live:
         try:
             while True:
-                if keys.wait(1.0):
+                if keys.wait(INTERVAL):
                     break
                 live.update(generate_dashboard())
         except KeyboardInterrupt:

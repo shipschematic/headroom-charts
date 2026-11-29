@@ -39,18 +39,22 @@ schema version `v: 2`. A real line:
 Tolerated input:
 
 - File absent → `get_events()` returns `[]` and the chart prints `Waiting for data...`.
-- Malformed line → `json.JSONDecodeError` is caught and the line skipped.
+- Malformed line → `json.JSONDecodeError` is caught and the line skipped. Lines are
+  split on `\n` only, so Unicode separators inside a JSON string stay in that event.
+  Valid JSON that is not an object is skipped too; every consumer expects a dict.
 - Missing field → `.get()` default of `0`, `0.0` or `"unknown"`.
-- The whole file is parsed; the last `MAX_BARS = 20` events are plotted and summed as
-  the window, and the full list feeds the lifetime anchor and the window provenance.
-  The earlier last-100-lines cap changed nothing about the window — 20 is already
-  inside 100 — and under-reported the total, so it went with #11. The per-repaint
-  whole-file read is still open as #9.
+- Only the last `TAIL_BYTES = 1 MiB` is read per repaint. When the window starts
+  mid-line, that first fragment is discarded. The last `MAX_BARS = 20` events are
+  plotted and summed as the window; the rest of the tail feeds the lifetime anchor and
+  the window provenance. #9 replaced the original whole-file read with this bounded
+  tail; both gated fixtures fit inside it, so their frames are unchanged. On a log
+  larger than the tail, the lifetime anchor covers the tail, not the whole file.
 
 ## 3. Interface
 
-Four zones in a `rich` `Layout`, repainted once per second on the alternate screen
-(`Live(screen=True, refresh_per_second=1)`).
+Four zones in a `rich` `Layout`, repainted once per interval on the alternate screen
+(`Live(screen=True, refresh_per_second=1 / INTERVAL)`). `INTERVAL` is one second by
+default and set with `--interval`.
 
 | Zone | Rows | Contents |
 |---|---|---|
@@ -61,10 +65,10 @@ Four zones in a `rich` `Layout`, repainted once per second on the alternate scre
 
 Chart, exactly as implemented:
 
-- Up to `MAX_BARS = 20` events, oldest on the left.
-- `CHART_HEIGHT = 10` rows, scaled by the largest `saved` in the window (`or 1` so a
+- Up to `MAX_BARS` events, oldest on the left (20 by default).
+- `CHART_HEIGHT` rows, scaled by the largest `saved` in the window (`or 1` so a
   zero window cannot divide by zero).
-- Bar height is `int((val / max_val) * 10)` — truncated, so a low-but-nonzero value
+- Bar height is `int((val / max_val) * CHART_HEIGHT)` — truncated, so a low-but-nonzero value
   can render as no bar.
 - A filled cell is `██ `, an empty cell is three spaces.
 - Y-axis gutter is `{value:>6} ┤ `; baseline is `       └` + `───` per bar.
@@ -135,19 +139,22 @@ hexes above.
 ## 4. Invocation
 
 ```
-headroom-charts [--theme dark|light]
+headroom-charts [--theme dark|light] [--file PATH] [--bars N] [--height N] [--interval SECS]
 ```
 
-The installed command and `python -m headroom_charts` accept `--theme`; the root
-`headroom-charts.py` shim stays argument-free like the original script. `dark` is the
-default. Exits `0`, including on `Ctrl-C`, which the loop catches and passes.
+The installed command and `python -m headroom_charts` accept all five flags; the root
+`headroom-charts.py` shim stays argument-free like the original script. Defaults are
+`dark`, `~/.headroom/savings_events.jsonl`, `20`, `10` and `1.0`; `~` in `--file` is
+expanded when the setting is applied. Sizes must be positive integers; the interval
+must be a positive finite number. Exits
+`0`, including on `Ctrl-C`, which the loop catches and passes.
 
 ## 5. Non-goals
 
 - **Any change to rendering, layout sizes, geometry or palette without a recorded
   decision.** Packaging was a distribution change, not a redesign, and the verbatim
   frame is still the baseline. A deliberate change is now landable — see §6.
-- Reading any file other than the one path above.
+- Reading any file other than the one named by `--file`.
 - Writing, rotating or backfilling the events log.
 - Cost estimation — `cost_usd` is displayed as given.
 - Network access, telemetry, config files, mouse input, panes, history zoom.
@@ -177,6 +184,8 @@ The gate for every change to what the dashboard draws:
 
 The light variant from #5 is additive: no authorised frame changes, so no superseding
 baseline is due for it. Its decision and visual evidence live in `docs/evidence/`.
+#9 likewise leaves both gated frames byte-identical: defaults, gated fixtures inside
+the tail and parity constants are unchanged, so no new baseline is due.
 
 An entry that supersedes the verbatim baseline without naming a decision is rejected
 by the gate rather than trusted, and a change with no new baseline still fails rule 4.

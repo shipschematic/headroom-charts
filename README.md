@@ -3,8 +3,8 @@
 Live terminal dashboard for [Headroom](https://github.com/shipblueprint/headroom)
 context-compression savings.
 
-Reads `~/.headroom/savings_events.jsonl` and redraws once a second: tokens saved, cost
-avoided, a bar chart per compression, and the latest events.
+Reads `~/.headroom/savings_events.jsonl` by default and redraws once a second: tokens
+saved, cost avoided, a bar chart per compression, and the latest events.
 
 ## Run it
 
@@ -35,6 +35,24 @@ headroom-charts --theme light
 The default `dark` palette is unchanged and still the right choice for dark terminal
 themes. `theme.py` explains why the light variant darkens the foregrounds instead of
 painting dark panels.
+
+## Options
+
+All four settings are optional; the defaults draw the original frame.
+
+```bash
+headroom-charts --file /tmp/events.jsonl --bars 12 --height 8 --interval 0.5
+```
+
+| Flag | Default | Effect |
+|---|---|---|
+| `--file PATH` | `~/.headroom/savings_events.jsonl` | events log to read (`~` is expanded) |
+| `--bars N` | `20` | events in the plotted window |
+| `--height N` | `10` | chart rows |
+| `--interval SECS` | `1.0` | seconds between repaints |
+
+Each repaint reads only the last 1 MiB of the chosen log. A partial line at the
+window's left edge is discarded. The root `headroom-charts.py` shim stays argument-free.
 
 ## Running from a local checkout
 
@@ -69,8 +87,9 @@ rolling window and that difference is otherwise invisible:
 
 The **big number is the window** — the last 20 events, which is what the bars plot. When
 a large event rolls off the left edge, it can fall while the log only grew. The
-`lifetime` line under it sums the whole file, so it is the figure that reconciles with
-`headroom`'s own summary. The chart title states which events are in the window; a
+`lifetime` line under it sums the bounded tail read on the last repaint (1 MiB by
+default), which reconciles with `headroom`'s own summary for logs inside that window.
+The chart title states which events are in the window; a
 window crossing midnight names the day on each end.
 
 Cost figures are **list-price ceilings**, mirroring `headroom`'s caveat: some events are

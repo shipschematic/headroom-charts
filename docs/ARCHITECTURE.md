@@ -30,8 +30,8 @@ headroom-charts/
 ├── pyproject.toml
 ├── src/headroom_charts/
 │   ├── __init__.py               # __version__
-│   ├── app.py                    # original rendering, plus theme role aliases
-│   ├── cli.py                    # main(argv) -> theme.set_theme() -> app.run()
+│   ├── app.py                    # original rendering, theme role aliases, settings and bounded tail
+│   ├── cli.py                    # main(argv) -> theme.set_theme() -> app.configure() -> app.run()
 │   ├── theme.py                  # dark and light palettes
 │   └── __main__.py               # python -m headroom_charts
 └── tests/
@@ -58,8 +58,8 @@ Five files of substance in `src/`, and `app.py` is the only one that contains pr
 
 The job was distribution, not redesign. Three rules keep that true:
 
-**One implementation.** `app.py` holds the original renderer plus the four theme role
-aliases authorised by #5, and every entry point — the root script, the
+**One implementation.** `app.py` holds the original renderer, the four theme role
+aliases authorised by #5 and the settings and bounded tail from #9, and every entry point — the root script, the
 `headroom-charts` console command, and `python -m headroom_charts` — routes to the
 same `app.run`. There is no second copy to drift.
 `test_console_script_and_root_script_share_one_implementation` asserts the three
@@ -129,8 +129,8 @@ headroom-charts = "headroom_charts.cli:main"
 Found while packaging and left unfixed at the time, because the requirement was that
 the packaged command match the script. That reason expired with #10: rendering now has
 a decision path, so these stay open as ordinary issues rather than as frozen
-behaviour. Five of the six are still exactly as recorded; defect 3 changed shape with
-#11 and is rewritten below rather than left as a false quote. Three further gaps — the
+behaviour. Defects 3 and 5 were closed by #9; their entries are rewritten below.
+Defect 4 stays open. Three further gaps — the
 window never said which events it summed, a window sum could fall while the log grew,
 and the cost figure carried none of `headroom`'s pricing caveat — were found while
 reconciling the screen against `headroom` on 2026-10-28 and are closed by #11, #12
@@ -142,15 +142,20 @@ and #13.
 2. **The x-axis can be pushed off-screen.** At 24 rows the chart's baseline and minute
    labels are clipped away entirely (`axis drawn = False`), leaving bars with no time
    reference. Issue #8.
-3. **Whole-file read and parse every second.** The log is read top to bottom and every
-   line becomes a dict once per repaint. Correct, but cost grows with file size — and
-   since #11 removed the last-100 cap, the retained list is the whole log rather than
-   100 lines, because the lifetime anchor needs every event. Still an ordinary issue,
-   not a frozen one. Issue #9.
+3. **Whole-file read and parse every second — fixed by #9.** The original log was read
+   top to bottom and every line became a dict once per repaint. Correct, but cost grew
+   with file size — and #11 removed the last-100 cap, so the retained list was the whole
+   log, because the lifetime anchor needed every event. #9 reads only the last
+   `TAIL_BYTES = 1 MiB` in binary, discards a first-line fragment when the window cuts a
+   line, and skips bad JSON. Both gated fixtures fit inside the tail, so their frames
+   are byte-identical and no new baseline is due.
 4. **Low savings render as no bar at all.** `int((val / max_val) * 10)` truncates, so
    any event under 5% of the window peak disappears. Issue #9.
-5. **Nothing is configurable.** Path, `MAX_BARS`, `CHART_HEIGHT` and the 1s interval
-   are module constants; the command takes no arguments. Issue #9.
+5. **Nothing is configurable — fixed by #9.** Path, `MAX_BARS`, `CHART_HEIGHT` and the
+   1s interval were module constants and the command took no arguments. #9 adds
+   `--file`, `--bars`, `--height` and `--interval` to the installed command and the
+   `python -m` entry point; the root shim stays argument-free. Defaults reproduce the
+   original frame.
 6. **Minute-only labels across an hour.** A real window crossing 21:06 to 01:02
    rendered as `23 02 08 14 21 55 44` — correct, and unreadable. Issue #4.
 

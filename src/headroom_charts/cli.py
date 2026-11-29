@@ -1,7 +1,22 @@
 import argparse
+import math
 
-from headroom_charts import theme
-from headroom_charts.app import run
+from headroom_charts import app, theme
+from headroom_charts.app import configure, run
+
+
+def positive_int(value: str) -> int:
+    number = int(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return number
+
+
+def positive_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError("must be a positive finite number")
+    return number
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -12,8 +27,32 @@ def main(argv: list[str] | None = None) -> None:
         default="dark",
         help="palette to use (default: dark)",
     )
+    parser.add_argument(
+        "--file",
+        default=app.SAVINGS_FILE,
+        help=f"events log to read (default: {app.SAVINGS_FILE})",
+    )
+    parser.add_argument(
+        "--bars",
+        type=positive_int,
+        default=app.MAX_BARS,
+        help=f"how many recent events the window plots (default: {app.MAX_BARS})",
+    )
+    parser.add_argument(
+        "--height",
+        type=positive_int,
+        default=app.CHART_HEIGHT,
+        help=f"height of the vertical bars in rows (default: {app.CHART_HEIGHT})",
+    )
+    parser.add_argument(
+        "--interval",
+        type=positive_float,
+        default=app.INTERVAL,
+        help=f"seconds between repaints (default: {app.INTERVAL})",
+    )
     args = parser.parse_args(argv)
     theme.set_theme(args.theme)
+    configure(path=args.file, bars=args.bars, height=args.height, interval=args.interval)
     run()
 
 
