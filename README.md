@@ -86,6 +86,8 @@ requires a recorded supersession — see SPEC §6.
 Design and parity policy: [`docs/SPEC.md`](docs/SPEC.md),
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+Publishing needs a human; see [`docs/RELEASING.md`](docs/RELEASING.md).
+
 ## License
 
 MIT
