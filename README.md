@@ -38,7 +38,8 @@ painting dark panels.
 
 ## Options
 
-All four settings are optional; the defaults draw the original frame.
+All four settings are optional; defaults keep the original palette and window sizes,
+with #8's fitted footer and axis.
 
 ```bash
 headroom-charts --file /tmp/events.jsonl --bars 12 --height 8 --interval 0.5
@@ -100,6 +101,12 @@ rebuilt from the two token counts. `Schema` keeps a nonzero `saved_tool_schema`
 visible, though the KPI and bars still report the stored `saved` as before. A missing
 or malformed field falls back to `—` (ratio) or `unknown` (client) rather than
 dropping the row.
+
+The footer holds the **five most recent events**; older ones stay in the chart window
+(up to `--bars`). Its height follows the rows it draws, so no footer row is clipped. On
+a short terminal the chart gives up bar rows before the baseline and `HH:MM` labels;
+both survive a 24-row terminal. Issue #8 changed the default frame, superseded as
+`v7` in `tests/golden/baselines.json`.
 
 Cost figures are **list-price ceilings**, mirroring `headroom`'s caveat: some events are
 priced at flat list price, so the real saving is likely lower.

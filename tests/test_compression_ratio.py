@@ -82,8 +82,8 @@ def test_missing_or_malformed_fields_do_not_break_the_frame(tmp_path: pathlib.Pa
 
     frame = fidelity_gate.render_text(log)
 
-    # The footer shows only the last three events; #8 already clips older rows.
-    assert frame.count("—") == 3, "no ratio without a usable `before` and `saved`"
+    # All four footer rows are visible after #8 fixed the clipped table.
+    assert frame.count("—") == 4, "no ratio without a usable `before` and `saved`"
     assert "unknown" in frame, "a malformed client falls back like a missing one"
     assert "20.0%" not in frame, "`before - after` must not invent a saved figure"
     footer = frame.split("Latest Events", 1)[1]

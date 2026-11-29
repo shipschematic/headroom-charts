@@ -1,7 +1,7 @@
 {
   "authorized": [
-    "frame_100x30.v6.txt",
-    "frame_long_100x30.v6.txt"
+    "frame_100x30.v7.txt",
+    "frame_long_100x30.v7.txt"
   ],
   "baselines": [
     {
@@ -119,6 +119,26 @@
       "date": "2026-11-29",
       "rendered_from": "51d08f0",
       "note": "Rendered by app.py at 51d08f0, authorised by #6."
+    },
+    {
+      "file": "frame_100x30.v7.txt",
+      "fixture": "events.jsonl",
+      "status": "superseding",
+      "supersedes": "frame_100x30.v6.txt",
+      "authorized_by": "#8",
+      "date": "2026-11-29",
+      "rendered_from": "2adc14d",
+      "note": "Authorised by #8: the fixed-size footer clipped event rows and the chart lost its x-axis on short terminals. The footer now fits every row, and the chart shrinks bar rows before the baseline and minute labels."
+    },
+    {
+      "file": "frame_long_100x30.v7.txt",
+      "fixture": "events_long.jsonl",
+      "status": "superseding",
+      "supersedes": "frame_long_100x30.v6.txt",
+      "authorized_by": "#8",
+      "date": "2026-11-29",
+      "rendered_from": "2adc14d",
+      "note": "Authorised by #8: the 25-event frame lost two footer rows and its x-axis at 24 terminal rows. The footer now fits its five rows, and the full window's chart shrinks bar rows before the baseline and minute labels."
     }
   ]
 }

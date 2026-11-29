@@ -27,6 +27,9 @@ MODEL_FG = MAROON
 SAVINGS_FILE = os.path.expanduser("~/.headroom/savings_events.jsonl")
 MAX_BARS = 20 # How many recent events to show in the chart
 CHART_HEIGHT = 10 # Height of the vertical bars
+AXIS_ROWS = 2 # Baseline plus HH:MM labels
+FOOTER_ROWS = 5 # Most recent events in the table
+FOOTER_CHROME_ROWS = 5 # Panel edge, blank edge row, header, separator, panel edge
 INTERVAL = 1.0 # Seconds between repaints
 TAIL_BYTES = 1024 * 1024 # Bounded tail: one MiB of the log, not the whole file
 
@@ -114,22 +117,23 @@ def window_note(events, total):
         return f"last {len(events)} of {total}{span}"
     return f"{total} events{span}"
 
-def make_vertical_chart(events):
+def make_vertical_chart(events, bar_rows=None):
     if not events:
         return Text("Waiting for data...", style=TEXT_FG)
 
+    bar_rows = CHART_HEIGHT if bar_rows is None else bar_rows
     max_val = max(number_field(e, "saved") for e in events) or 1
     chart = Text()
 
     # Draw top-down
-    for r in range(CHART_HEIGHT, 0, -1):
+    for r in range(bar_rows, 0, -1):
         # Y-Axis label
-        y_val = int((r / CHART_HEIGHT) * max_val)
+        y_val = int((r / bar_rows) * max_val)
         chart.append(f"{y_val:>6} ┤ ", style=RUST)
         
         for e in events:
             val = number_field(e, "saved")
-            bar_h = int((val / max_val) * CHART_HEIGHT)
+            bar_h = int((val / max_val) * bar_rows)
             
             if bar_h >= r:
                 # Filled part of the bar
@@ -160,16 +164,36 @@ def make_vertical_chart(events):
 
     return chart
 
+class AdaptiveChart:
+    """Chart that gives up bar rows before it gives up the time axis."""
+
+    def __init__(self, events):
+        self.events = events
+
+    def __rich_console__(self, console, options):
+        # Align clears height, so this renderable goes straight into the panel.
+        # The axis rows are always kept; bar rows give way to a short panel.
+        if options.height is None:
+            bar_rows = CHART_HEIGHT
+        else:
+            bar_rows = max(0, min(CHART_HEIGHT, options.height - AXIS_ROWS))
+        yield Align.center(make_vertical_chart(self.events, bar_rows), vertical="top")
+
 def generate_dashboard():
     all_events = get_events()
     events = all_events[-MAX_BARS:]
-    
+    footer_events = events[-FOOTER_ROWS:]
+
+    # The footer is as tall as the rows it draws. A fixed size clipped the table
+    # whenever the window held five events; the chart takes the remaining space.
+    footer_size = len(footer_events) + FOOTER_CHROME_ROWS
+
     layout = Layout()
     layout.split_column(
         Layout(name="header", size=3),
         Layout(name="kpi", size=5),
         Layout(name="chart", ratio=1),
-        Layout(name="footer", size=8)
+        Layout(name="footer", size=footer_size)
     )
 
     total_saved = sum(number_field(e, "saved") for e in events)
@@ -199,7 +223,7 @@ def generate_dashboard():
 
     # --- 3. Vertical Chart ---
     chart_panel = Panel(
-        Align.center(make_vertical_chart(events), vertical="middle"),
+        AdaptiveChart(events),
         title=f"[bold {TEXT_FG}]Live Tokens Saved Per Call[/] [dim {TEXT_FG}]{window_note(events, life_count)}[/]",
         box=box.ROUNDED,
         border_style=HARVEST,
@@ -218,7 +242,7 @@ def generate_dashboard():
     table.add_column("Schema", justify="right", style=TEXT_FG)
     
     # Show last 5 events in table
-    for e in reversed(events[-5:]):
+    for e in reversed(footer_events):
         ts = e.get("ts", "")[:19].replace("T", " ")
         client = text_field(e, "client")
         model = e.get("model", "unknown")

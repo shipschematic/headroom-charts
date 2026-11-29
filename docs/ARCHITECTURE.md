@@ -44,6 +44,7 @@ headroom-charts/
     ├── golden/frame_*.v4.txt     # superseded forward by #13
     ├── golden/frame_*.v5.txt     # superseded forward by #4
     ├── golden/frame_*.v6.txt     # superseded forward by #6
+    ├── golden/frame_*.v7.txt     # superseded forward by #8
     ├── fidelity_gate.py          # resolves the authorised baseline, compares frames
     ├── capture_baseline.py       # records a superseding baseline against an issue
     ├── test_cost_caveat.py       # the cost figure is caveated, not recalculated
@@ -150,14 +151,17 @@ and the cost figure carried none of `headroom`'s pricing caveat — were found w
 reconciling the screen against `headroom` on 2026-10-28 and are closed by #11, #12
 and #13. Defect 6 is closed by #4, which puts `HH:MM` on the axis; its new frame is
 recorded as `v5`. A seventh gap — the log carried `before`, `after`, `client` and
-`saved_tool_schema` that the screen dropped — is closed by #6 as `v6`.
+`saved_tool_schema` that the screen dropped — is closed by #6 as `v6`. Defects 1 and 2
+are closed by #8: the golden change was accepted over a flag, and `v7` records it.
 
-1. **The events table always clips.** The footer is allocated 8 rows but 5 data rows
-   plus header and separator need 10, so **3 of 5 events are ever shown** — measured
-   at both 24 and 30 rows tall, so it is not a short-terminal edge case. Issue #8.
-2. **The x-axis can be pushed off-screen.** At 24 rows the chart's baseline and minute
-   labels are clipped away entirely (`axis drawn = False`), leaving bars with no time
-   reference. Issue #8.
+1. **The events table always clipped — fixed by #8.** The footer was allocated 8 rows
+   but 5 data rows plus header and separator need 10, so **3 of 5 events were shown** —
+   measured at both 24 and 30 rows tall. Footer size is now `rows + 5`; all five are
+   reachable.
+2. **The x-axis could be pushed off-screen — fixed by #8.** At 24 rows the chart's
+   baseline and minute labels were clipped away (`axis drawn = False`), leaving bars
+   with no time reference. The chart renderable reads panel height and gives up bar
+   rows before its two axis rows. `v7` frames authorise the new default.
 3. **Whole-file read and parse every second — fixed by #9.** The original log was read
    top to bottom and every line became a dict once per repaint. Correct, but cost grew
    with file size — and #11 removed the last-100 cap, so the retained list was the whole

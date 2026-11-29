@@ -67,13 +67,14 @@ default and set with `--interval`.
 | header | 3 | `HEADROOM COMPRESSION DASHBOARD`, ivory-on-maroon, RUST border |
 | kpi | 5 | window `Tokens Saved` · `Cost Avoided` · `Compressions`, each with a `lifetime` anchor, under a panel title caveating the cost |
 | chart | ratio 1 | `Live Tokens Saved Per Call`, HARVEST border, bars over an axis |
-| footer | 8 | `Latest Events` table, last 5 as `Time │ Client │ Model │ Saved │ After │ Ratio │ Schema`, newest first (the 8-row zone clips to 3 visible events, #8) |
+| footer | `5 + rows drawn` (10 for a full table) | `Latest Events` table, last 5 as `Time │ Client │ Model │ Saved │ After │ Ratio │ Schema`, newest first; #8 sizes the zone to fit every row |
 
 Chart, exactly as implemented:
 
 - Up to `MAX_BARS` events, oldest on the left (20 by default).
-- `CHART_HEIGHT` rows, scaled by the largest `saved` in the window (`or 1` so a
-  zero window cannot divide by zero).
+- Up to `CHART_HEIGHT` bar rows, scaled by the largest `saved` in the window (`or 1`
+  so a zero window cannot divide by zero). A short panel shrinks the bars first; #8
+  keeps the two axis rows rather than cropping them.
 - Bar height is `int((val / max_val) * CHART_HEIGHT)` — truncated, so a low-but-nonzero value
   can render as no bar.
 - A filled cell is `██ `, an empty cell is three spaces.
@@ -106,7 +107,7 @@ not a recalculation: §5 still keeps cost estimation out of scope, and the print
 is exactly the stored `cost_usd` values.
 
 The footer's `Ratio` is `saved / before`, shown to one decimal as a percentage on
-each event row the footer renders (#6) — three of the last five, since #8 clips the rest.
+each event row the footer renders (#6) — all five since #8 unclipped the table.
 It answers the question the bars cannot — what
 fraction of a prompt was cut — without a per-model panel: current data has too few
 models to chart that honestly. `After` is the post-compression count next to `Saved`,
@@ -176,7 +177,7 @@ must be a positive finite number. Exits
 
 - **Any change to rendering, layout sizes, geometry or palette without a recorded
   decision.** Packaging was a distribution change, not a redesign, and the verbatim
-  frame is still the baseline. A deliberate change is now landable — see §6.
+  frame stays attributable as the baseline. A deliberate change is now landable — see §6.
 - Reading any file other than the one named by `--file`.
 - Writing, rotating or backfilling the events log.
 - Cost estimation — `cost_usd` is displayed as given.
@@ -196,7 +197,7 @@ The gate for every change to what the dashboard draws:
    length, so the short frame alone cannot see a window change. The `verbatim` entries
    were captured from the original script at `778c6ab`; the authorised frame advances
    by decision — `v2` from #11, `v3` from #12, `v4` from #13, `v5` from #4, `v6`
-   from #6 — and every superseded frame stays in the repo.
+   from #6, `v7` from #8 — and every superseded frame stays in the repo.
 4. Changing a constant in §3 — a hex, `MAX_BARS`, `CHART_HEIGHT`, a zone size — fails
    that golden test, because no decision authorises it.
 5. A change a human has accepted lands by **supersession**: run
