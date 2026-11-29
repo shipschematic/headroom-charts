@@ -25,6 +25,17 @@ def events_from(count: int) -> list[dict]:
     )
 
 
+def render_bar_window(bars: int, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    monkeypatch.setattr(app, "MAX_BARS", bars)
+    log = tmp_path / "events.jsonl"
+    log.write_text(fidelity_gate.event_lines(bars))
+    return fidelity_gate.render_text(log)
+
+
+def label_lines(text: str) -> list[str]:
+    return [line for line in text.splitlines() if re.search(r"│\s+\d{2}:\d{2}", line)]
+
+
 def test_labels_carry_the_hour_when_the_window_crosses_it() -> None:
     chart = app.make_vertical_chart(
         events_at(
@@ -61,15 +72,28 @@ def test_labels_stay_on_one_line_in_a_100_column_frame(
     bars: int, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Past 28 bars the y-axis gutter pushes the whole plot past 100 columns; issue #8."""
-    monkeypatch.setattr(app, "MAX_BARS", bars)
-    log = tmp_path / "events.jsonl"
-    log.write_text(fidelity_gate.event_lines(bars))
+    text = render_bar_window(bars, tmp_path, monkeypatch)
 
-    text = fidelity_gate.render_text(log)
+    lines = label_lines(text)
+    assert len(lines) == 1
+    assert lines[0].endswith("│")
 
-    label_lines = [line for line in text.splitlines() if re.search(r"│\s+\d{2}:\d{2}", line)]
-    assert len(label_lines) == 1
-    assert label_lines[0].endswith("│")
+
+@pytest.mark.parametrize("bars", [29, 30, 39, 40, 60, 100])
+def test_labels_stay_in_frame_for_wide_windows(
+    bars: int, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Wide windows must thin slots, not wrap the plot or drop the hour axis."""
+    text = render_bar_window(bars, tmp_path, monkeypatch)
+
+    assert max(len(line) for line in text.splitlines()) <= 100
+    lines = label_lines(text)
+    assert len(lines) == 1
+    assert lines[0].endswith("│")
+    labels = re.findall(r"\d{2}:\d{2}", lines[0])
+    assert labels[0][:2] != labels[-1][:2]
+    if bars > app.MAX_PLOT_EVENTS:
+        assert f"last {app.MAX_PLOT_EVENTS} of {bars}" in text
 
 
 def test_the_rendered_fixture_frame_places_labels_in_time(monkeypatch: pytest.MonkeyPatch) -> None:

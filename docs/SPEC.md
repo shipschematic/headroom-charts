@@ -77,13 +77,16 @@ Chart, exactly as implemented:
   keeps the two axis rows rather than cropping them.
 - Bar height is `int((val / max_val) * CHART_HEIGHT)` — truncated, so a low-but-nonzero value
   can render as no bar.
-- A filled cell is `██ `, an empty cell is three spaces.
-- Y-axis gutter is `{value:>6} ┤ `; baseline is `       └` + `───` per bar.
-- X labels are `HH:MM`, on every second bar. Five columns of label fit in the six
-  columns spanned by two bar slots, so labels do not overlap at any window size; a
-  label on the final bar can overhang the baseline by two columns. #4 replaced the
-  original minute-only labels, which looked like noise once a window crossed an hour;
-  the title still names the day at each end when the window crosses midnight.
+- A filled cell is `██ ` at the default three-column slot. Narrower frames thin slots
+  to `█ ` and `█`; an empty slot is the same width in spaces. #4 added thinning so
+  labels never wrap at any `--bars` value.
+- Y-axis gutter is `{value:>6} ┤ `; baseline is `       └` + one `─` per bar slot.
+- X labels are `HH:MM`, on every `ceil(6 / slot_width)` bars — every second bar at
+  the default three-column slot. Five columns of label fit in the six columns spanned
+  by two default slots, so labels do not overlap; a label on the final bar can overhang
+  the baseline by two columns. #4 replaced the original minute-only labels, which
+  looked like noise once a window crossed an hour; the title still names the day at
+  each end when the window crosses midnight.
 - The chart title carries **window provenance** — `last 20 of 25 · 20:35-22:48` when
   the log is longer than the window, `6 events · 09:00-09:05` when it is not, and
   `no events yet` with no log. Added by #11; it is the only place a reader learns

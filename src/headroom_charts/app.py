@@ -28,6 +28,10 @@ MODEL_FG = MAROON
 
 SAVINGS_FILE = os.path.expanduser("~/.headroom/savings_events.jsonl")
 MAX_BARS = 20 # How many recent events to show in the chart
+# A 100-column frame gives each panel 96 columns. Nine are the y-axis gutter, so
+# one-column slots show at most 87 events. Cap the window there too, or the title
+# and KPI count events the chart cannot draw (#4).
+MAX_PLOT_EVENTS = 87
 CHART_HEIGHT = 10 # Height of the vertical bars
 AXIS_ROWS = 2 # Baseline plus HH:MM labels
 FOOTER_ROWS = 5 # Most recent events in the table
@@ -129,13 +133,28 @@ def window_note(events, total):
         return f"last {len(events)} of {total}{span}"
     return f"{total} events{span}"
 
-def make_vertical_chart(events, bar_rows=None):
+def make_vertical_chart(events, bar_rows=None, max_width=None):
     if not events:
         return Text("Waiting for data...", style=TEXT_FG)
 
     bar_rows = CHART_HEIGHT if bar_rows is None else bar_rows
     max_val = max(number_field(e, "saved") for e in events) or 1
     chart = Text()
+
+    # The y-axis label takes nine columns, one more than the baseline gutter. At a
+    # narrow frame, thin the bar slots before dropping events: the axis stays visible.
+    # A window wider than even one-column slots keeps its most recent events.
+    bar_width = 3
+    if max_width is not None:
+        plot_width = max(1, max_width - 9)
+        if len(events) * bar_width > plot_width:
+            for candidate in (2, 1):
+                if len(events) * candidate <= plot_width:
+                    bar_width = candidate
+                    break
+            else:
+                bar_width = 1
+                events = events[-(plot_width // bar_width):]
 
     # Draw top-down
     for r in range(bar_rows, 0, -1):
@@ -148,25 +167,32 @@ def make_vertical_chart(events, bar_rows=None):
             bar_h = int((val / max_val) * bar_rows)
             
             if bar_h >= r:
-                # Filled part of the bar
-                chart.append("██ ", style=HARVEST)
+                # Filled part of the bar. The original three-column slot draws
+                # two blocks and a gap; thinned slots keep the same trailing gap.
+                filled = "█" * max(1, bar_width - 1) + (" " if bar_width > 1 else "")
+                chart.append(filled, style=HARVEST)
             else:
                 # Empty space
-                chart.append("   ", style=ESPRESSO)
+                chart.append(" " * bar_width, style=ESPRESSO)
         chart.append("\n")
 
     # X-Axis baseline
-    chart.append("       └" + "───" * len(events) + "\n", style=RUST)
-    
-    # X-Axis labels (Time). HH:MM needs five columns; two three-column bar slots
-    # give six, so every second bar can carry a label without overlap or a wider
-    # label row than the baseline. Thinning never shortens the string to minutes.
+    chart.append("       └" + "─" * (len(events) * bar_width) + "\n", style=RUST)
+
+    # X-Axis labels (Time). HH:MM needs five columns; the gap between labels is
+    # always at least one column. Thinning never shortens the string to minutes.
     chart.append("        ", style=RUST)
     label_width = 5
-    bar_width = 3
-    label_every = 2
-    cursor = 0
+    label_every = max(1, (label_width + 1 + bar_width - 1) // bar_width)
+    label_indices = []
     for i in range(0, len(events), label_every):
+        # A final label that would overhang the baseline by more than two columns
+        # is dropped rather than widening the frame.
+        if i * bar_width + label_width > len(events) * bar_width + 2:
+            break
+        label_indices.append(i)
+    cursor = 0
+    for i in label_indices:
         start = i * bar_width
         ts = events[i].get("ts", "")[11:16] # Extract HH:MM
         chart.append(" " * (start - cursor))
@@ -189,11 +215,14 @@ class AdaptiveChart:
             bar_rows = CHART_HEIGHT
         else:
             bar_rows = max(0, min(CHART_HEIGHT, options.height - AXIS_ROWS))
-        yield Align.center(make_vertical_chart(self.events, bar_rows), vertical="top")
+        yield Align.center(
+            make_vertical_chart(self.events, bar_rows, max_width=options.max_width),
+            vertical="top",
+        )
 
 def generate_dashboard():
     all_events = get_events()
-    events = all_events[-MAX_BARS:]
+    events = all_events[-min(MAX_BARS, MAX_PLOT_EVENTS):]
     footer_events = events[-FOOTER_ROWS:]
 
     # The footer is as tall as the rows it draws. A fixed size clipped the table

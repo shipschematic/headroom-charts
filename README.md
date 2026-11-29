@@ -2,6 +2,11 @@
 
 Live terminal dashboard for Headroom context-compression savings.
 
+![Headroom Charts dashboard](docs/assets/screenshot.png)
+
+Captured in GNOME Terminal with DejaVu Sans Mono. Use a monospaced font so the
+box-drawing bars stay aligned.
+
 Reads `~/.headroom/savings_events.jsonl` by default and repaints once a second: tokens
 saved, cost avoided, one bar per compression, and the latest events.
 
