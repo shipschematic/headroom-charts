@@ -93,13 +93,23 @@ The chart title states which events are in the window; a
 window crossing midnight names the day on each end. Chart labels show `HH:MM` every
 second bar, so an hour change stays readable.
 
+The footer adds `Client`, `After`, `Ratio` and `Schema` to `Time │ Model │ Saved`.
+`Ratio` is `saved / before` per event — the share of a prompt actually cut — so no
+per-model panel is needed. `After` sits beside `Saved`; a missing `saved` is never
+rebuilt from the two token counts. `Schema` keeps a nonzero `saved_tool_schema`
+visible, though the KPI and bars still report the stored `saved` as before. A missing
+or malformed field falls back to `—` (ratio) or `unknown` (client) rather than
+dropping the row.
+
 Cost figures are **list-price ceilings**, mirroring `headroom`'s caveat: some events are
 priced at flat list price, so the real saving is likely lower.
 
 ## Data
 
-Reads `ts`, `model`, `saved`, and `cost_usd` from each line of
-`~/.headroom/savings_events.jsonl`. Bad lines are skipped.
+Reads `ts`, `model`, `saved`, `cost_usd`, `before`, `after`, `client` and
+`saved_tool_schema` from each line of `~/.headroom/savings_events.jsonl`. Bad lines
+are skipped. A bad value in `saved`, `before`, `after`, `client` or `saved_tool_schema`
+falls back like a missing one.
 
 ## Development
 

@@ -25,16 +25,18 @@ schema version `v: 2`. A real line:
  "source":"proxy","pid":27451,"saved_tool_schema":0}
 ```
 
-| Field | Type | Used | Notes |
+| Field | Type | Consumed by the dashboard | Notes |
 |---|---|---|---|
 | `v` | int | no | always `2` in observed data |
 | `ts` | string | **yes** | ISO-8601 with offset; sliced as `[11:16]` for `HH:MM` and `[:19]` for the table |
-| `before` | int | no | prompt tokens pre-compression |
-| `after` | int | no | prompt tokens post-compression |
-| `saved` | int | **yes** | bar height and the token KPI |
+| `before` | int | **yes** | denominator of the footer `Ratio` (#6) |
+| `after` | int | **yes** | footer `After` column (#6) |
+| `saved` | int | **yes** | bar height, token KPI, numerator of `Ratio` |
 | `cost_usd` | float | **yes** | cost KPI |
 | `model` | string | **yes** | table column |
-| `client`, `source`, `pid`, `saved_tool_schema` | — | no | present in the log, not displayed |
+| `client` | string | **yes** | footer column (#6) |
+| `saved_tool_schema` | int | **yes** | footer `Schema` column, so a nonzero value is visible even though it still sits inside `saved` in the KPI and bars (#6) |
+| `source`, `pid` | — | no | present in the log, not displayed |
 
 Tolerated input:
 
@@ -42,7 +44,11 @@ Tolerated input:
 - Malformed line → `json.JSONDecodeError` is caught and the line skipped. Lines are
   split on `\n` only, so Unicode separators inside a JSON string stay in that event.
   Valid JSON that is not an object is skipped too; every consumer expects a dict.
-- Missing field → `.get()` default of `0`, `0.0` or `"unknown"`.
+- Missing field → `.get()` default of `0`, `0.0` or `"unknown"`. For `saved`, `before`,
+  `after`, `client` and `saved_tool_schema`, a wrong type falls back the same way (#6),
+  so a bad `before` or `client` cannot break a repaint. `Ratio` shows `—` when `before` or `saved` is not usable; a missing
+  `saved` is never rebuilt from `before - after`, so the footer cannot claim a saving
+  the KPI and bars omit.
 - Only the last `TAIL_BYTES = 1 MiB` is read per repaint. When the window starts
   mid-line, that first fragment is discarded. The last `MAX_BARS = 20` events are
   plotted and summed as the window; the rest of the tail feeds the lifetime anchor and
@@ -61,7 +67,7 @@ default and set with `--interval`.
 | header | 3 | `HEADROOM COMPRESSION DASHBOARD`, ivory-on-maroon, RUST border |
 | kpi | 5 | window `Tokens Saved` · `Cost Avoided` · `Compressions`, each with a `lifetime` anchor, under a panel title caveating the cost |
 | chart | ratio 1 | `Live Tokens Saved Per Call`, HARVEST border, bars over an axis |
-| footer | 8 | `Latest Events` table, last 5 as `Time │ Model │ Saved`, newest first |
+| footer | 8 | `Latest Events` table, last 5 as `Time │ Client │ Model │ Saved │ After │ Ratio │ Schema`, newest first (the 8-row zone clips to 3 visible events, #8) |
 
 Chart, exactly as implemented:
 
@@ -99,6 +105,18 @@ dashboard showed the derived dollar figure with none of that hedging. It is a la
 not a recalculation: §5 still keeps cost estimation out of scope, and the printed sum
 is exactly the stored `cost_usd` values.
 
+The footer's `Ratio` is `saved / before`, shown to one decimal as a percentage on
+each event row the footer renders (#6) — three of the last five, since #8 clips the rest.
+It answers the question the bars cannot — what
+fraction of a prompt was cut — without a per-model panel: current data has too few
+models to chart that honestly. `After` is the post-compression count next to `Saved`,
+so the two token counts the ratio relates are both on screen. `Schema` is
+`saved_tool_schema`, so a nonzero schema saving is visible as its own number; the
+KPI and bars still use the stored `saved` value as before. No aggregate ratio KPI was
+added; the per-event column is the whole change. A missing or malformed `before`,
+`saved` or `client` falls back like the older fields: the ratio becomes `—` and the
+client becomes `unknown` rather than losing the row.
+
 ### Reconciling with `headroom`'s own summary
 
 `headroom` prints lifetime totals; the top KPI line prints the window. On a real
@@ -112,9 +130,10 @@ dashboard    saved  74,514  (window)            $0.2235   20 compressions (windo
 
 The lifetime line is now the same figure `headroom` prints, so the two screens
 reconcile without a spreadsheet. The window line omits the 17 oldest events, worth
-38,066 tokens and $0.1142. `headroom` divides by total prompt tokens, which this
-dashboard never reads (`before` is unconsumed — see #6), so the 10.6% ratio still has
-no equivalent on screen.
+38,066 tokens and $0.1142. `headroom` divides by total prompt tokens, so its 10.6%
+is a lifetime ratio; #6 puts `saved / before` on each footer row instead, which is
+the same calculation at event scope. No lifetime or per-model ratio is shown: there
+is no aggregate denominator KPI to reconcile against.
 
 Palette — 24-bit hex, from the original HTML mockup:
 
@@ -176,8 +195,8 @@ The gate for every change to what the dashboard draws:
    log shorter than the window draws identically at any `MAX_BARS` at or above its
    length, so the short frame alone cannot see a window change. The `verbatim` entries
    were captured from the original script at `778c6ab`; the authorised frame advances
-   by decision — `v2` from #11, `v3` from #12, `v4` from #13, `v5` from #4 — and
-   every superseded frame stays in the repo.
+   by decision — `v2` from #11, `v3` from #12, `v4` from #13, `v5` from #4, `v6`
+   from #6 — and every superseded frame stays in the repo.
 4. Changing a constant in §3 — a hex, `MAX_BARS`, `CHART_HEIGHT`, a zone size — fails
    that golden test, because no decision authorises it.
 5. A change a human has accepted lands by **supersession**: run

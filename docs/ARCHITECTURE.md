@@ -43,6 +43,7 @@ headroom-charts/
     ├── golden/frame_*.v3.txt     # superseded forward by #12
     ├── golden/frame_*.v4.txt     # superseded forward by #13
     ├── golden/frame_*.v5.txt     # superseded forward by #4
+    ├── golden/frame_*.v6.txt     # superseded forward by #6
     ├── fidelity_gate.py          # resolves the authorised baseline, compares frames
     ├── capture_baseline.py       # records a superseding baseline against an issue
     ├── test_cost_caveat.py       # the cost figure is caveated, not recalculated
@@ -77,6 +78,14 @@ frame byte-for-byte. The theme is applied to the renderer module before `run()`,
 was captured by running the *original* [`headroom-charts.py` at `778c6ab`](https://github.com/shipblueprint/headroom-charts/blob/778c6ab/headroom-charts.py)
 against the fixture log at 100×30 truecolour. `app.py`'s render must equal it exactly.
 Verified to bite: setting `CHART_HEIGHT = 8`, or changing one palette hex, fails it.
+
+**More fields, still one renderer.** #6 reads `before`, `after`, `client` and
+`saved_tool_schema` off the same dicts `get_events()` already returns; there is no
+`Event` dataclass or second parser. `optional_number`, `number_field` and
+`text_field` give each new field the same fallback a missing key already got, so one
+malformed value cannot break a repaint. `after` is displayed, not used to rebuild a
+missing `saved`: the footer, KPI and bars must never disagree. The new footer columns
+are recorded as `v6` below.
 
 **No autoformatting the renderer.** `app.py` is excluded from ruff lint and format,
 and from mypy, in `pyproject.toml`. The original has long lines and an unused
@@ -140,7 +149,8 @@ window never said which events it summed, a window sum could fall while the log 
 and the cost figure carried none of `headroom`'s pricing caveat — were found while
 reconciling the screen against `headroom` on 2026-10-28 and are closed by #11, #12
 and #13. Defect 6 is closed by #4, which puts `HH:MM` on the axis; its new frame is
-recorded as `v5`.
+recorded as `v5`. A seventh gap — the log carried `before`, `after`, `client` and
+`saved_tool_schema` that the screen dropped — is closed by #6 as `v6`.
 
 1. **The events table always clips.** The footer is allocated 8 rows but 5 data rows
    plus header and separator need 10, so **3 of 5 events are ever shown** — measured
@@ -166,6 +176,11 @@ recorded as `v5`.
    21:06 to 01:02 rendered as `23 02 08 14 21 55 44` — correct, and unreadable.
    The axis now prints `HH:MM` every second bar; thinning keeps labels from
    overlapping instead of shortening the string. The v5 frames authorise it.
+7. **Four log fields were dropped — fixed by #6.** `before`, `after`, `client` and
+   `saved_tool_schema` were parsed away by `get_events()`' callers. The footer now
+   shows `Client`, `After`, `Ratio` (`saved / before`) and `Schema`. A missing
+   `saved` stays missing on every part of the screen. A per-model panel was rejected:
+   two models in a real 37-event log is too thin to chart. The v6 frames authorise it.
 
 ## 6. Release flow
 

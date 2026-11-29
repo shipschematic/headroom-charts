@@ -76,6 +76,29 @@ def get_events(path=None):
             events.append(event)
     return events
 
+def optional_number(event, key):
+    # A missing field or one of the wrong type is no value at all. One bad value
+    # must not break a repaint, and must not be mistaken for a real saving.
+    value = event.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value
+
+def number_field(event, key, default=0):
+    value = optional_number(event, key)
+    return default if value is None else value
+
+def text_field(event, key, default="unknown"):
+    value = event.get(key, default)
+    return value if isinstance(value, str) and value else default
+
+def compression_ratio(event):
+    before = optional_number(event, "before")
+    saved = optional_number(event, "saved")
+    if before is None or before <= 0 or saved is None:
+        return None
+    return saved / before
+
 def window_note(events, total):
     if not events:
         return "no events yet"
@@ -95,7 +118,7 @@ def make_vertical_chart(events):
     if not events:
         return Text("Waiting for data...", style=TEXT_FG)
 
-    max_val = max(e.get("saved", 0) for e in events) or 1
+    max_val = max(number_field(e, "saved") for e in events) or 1
     chart = Text()
 
     # Draw top-down
@@ -105,7 +128,7 @@ def make_vertical_chart(events):
         chart.append(f"{y_val:>6} ┤ ", style=RUST)
         
         for e in events:
-            val = e.get("saved", 0)
+            val = number_field(e, "saved")
             bar_h = int((val / max_val) * CHART_HEIGHT)
             
             if bar_h >= r:
@@ -149,11 +172,11 @@ def generate_dashboard():
         Layout(name="footer", size=8)
     )
 
-    total_saved = sum(e.get("saved", 0) for e in events)
+    total_saved = sum(number_field(e, "saved") for e in events)
     total_cost = sum(e.get("cost_usd", 0.0) for e in events)
     # The window can shrink when a large event rolls off the left edge. These are the
     # figures that only ever grow, so a fall on the top line is visibly a window effect.
-    life_saved = sum(e.get("saved", 0) for e in all_events)
+    life_saved = sum(number_field(e, "saved") for e in all_events)
     life_cost = sum(e.get("cost_usd", 0.0) for e in all_events)
     life_count = len(all_events)
     
@@ -187,15 +210,24 @@ def generate_dashboard():
     # --- 4. Footer Table ---
     table = Table(expand=True, box=box.SIMPLE, style=ESPRESSO)
     table.add_column("Time", style=RUST)
+    table.add_column("Client", style=TEXT_FG)
     table.add_column("Model", style=MODEL_FG)
     table.add_column("Saved", justify="right", style=HARVEST)
+    table.add_column("After", justify="right", style=TEXT_FG)
+    table.add_column("Ratio", justify="right", style=HARVEST)
+    table.add_column("Schema", justify="right", style=TEXT_FG)
     
     # Show last 5 events in table
     for e in reversed(events[-5:]):
         ts = e.get("ts", "")[:19].replace("T", " ")
+        client = text_field(e, "client")
         model = e.get("model", "unknown")
-        saved = e.get("saved", 0)
-        table.add_row(ts, model, f"{saved:,}")
+        saved = number_field(e, "saved")
+        after = number_field(e, "after")
+        ratio = compression_ratio(e)
+        schema = number_field(e, "saved_tool_schema")
+        ratio_text = "—" if ratio is None else f"{ratio:.1%}"
+        table.add_row(ts, client, model, f"{saved:,}", f"{after:,}", ratio_text, f"{schema:,}")
 
     layout["footer"].update(Panel(
         table, 
