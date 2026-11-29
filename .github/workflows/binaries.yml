@@ -1,0 +1,93 @@
+# Ticket #7. A binary is a second artifact over the same source, not a replacement for
+# the packaged command. This workflow is deliberately separate from the Python release:
+# a failure here cannot fail that release, and no step here talks to an index.
+name: Binary artifacts
+
+on:
+  # The Release job creates the GitHub Release with GITHUB_TOKEN; GitHub does not
+  # emit `release: published` for that token, so run after the job completes instead.
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub Release tag to attach binaries to
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: ${{ matrix.asset }}
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            os: ubuntu-22.04
+            asset: headroom-charts-linux-x86_64
+            source: dist-bin/headroom-charts
+          - target: macos-arm64
+            os: macos-14
+            asset: headroom-charts-macos-arm64
+            source: dist-bin/headroom-charts
+          - target: macos-x86_64
+            os: macos-13
+            asset: headroom-charts-macos-x86_64
+            source: dist-bin/headroom-charts
+          - target: windows
+            os: windows-latest
+            asset: headroom-charts-windows-x86_64.exe
+            source: dist-bin/headroom-charts.exe
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.tag }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+
+      - name: Install build group
+        run: uv sync --frozen --group binary
+        env:
+          UV_FROZEN: "1"
+
+      - name: Freeze with PyInstaller
+        run: >-
+          uv run pyinstaller --noconfirm --clean
+          --distpath dist-bin --workpath build-bin
+          headroom-charts.spec
+
+      - name: Name artifact and report size
+        run: >-
+          uv run python freeze/report_size.py
+          "${{ matrix.source }}" "${{ matrix.asset }}" "${{ matrix.target }}"
+          >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.asset }}
+          path: release/${{ matrix.asset }}
+          if-no-files-found: error
+
+      - name: Attach to the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.workflow_run.head_branch || inputs.tag }}
+          ASSET: ${{ matrix.asset }}
+        run: gh release upload "$TAG" "release/$ASSET" --clobber
