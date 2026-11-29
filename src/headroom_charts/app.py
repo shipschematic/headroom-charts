@@ -17,6 +17,13 @@ RUST = "#99582A"
 MAROON = "#6F1D1B"
 IVORY = "#EFE3D2"
 
+# Roles that a theme may colour independently. The defaults repeat the palette
+# above, so the original frame is byte-for-byte unchanged.
+TEXT_FG = IVORY
+HEADER_FG = IVORY
+HEADER_BG = MAROON
+MODEL_FG = MAROON
+
 SAVINGS_FILE = os.path.expanduser("~/.headroom/savings_events.jsonl")
 MAX_BARS = 20 # How many recent events to show in the chart
 CHART_HEIGHT = 10 # Height of the vertical bars
@@ -52,7 +59,7 @@ def window_note(events, total):
 
 def make_vertical_chart(events):
     if not events:
-        return Text("Waiting for data...", style=IVORY)
+        return Text("Waiting for data...", style=TEXT_FG)
 
     max_val = max(e.get("saved", 0) for e in events) or 1
     chart = Text()
@@ -85,11 +92,11 @@ def make_vertical_chart(events):
         # If we have many bars, show fewer labels to prevent overlap
         if len(events) > 15:
             if i % 3 == 0:
-                chart.append(f"{ts[3:]:>3}", style=IVORY) # Just :MM
+                chart.append(f"{ts[3:]:>3}", style=TEXT_FG) # Just :MM
             else:
                 chart.append("   ")
         else:
-            chart.append(f"{ts[-2:]:>3}", style=IVORY) # Just MM
+            chart.append(f"{ts[-2:]:>3}", style=TEXT_FG) # Just MM
 
     return chart
 
@@ -114,7 +121,7 @@ def generate_dashboard():
     life_count = len(all_events)
     
     # --- 1. Header ---
-    header_text = Text(" HEADROOM COMPRESSION DASHBOARD", style=f"bold {IVORY} on {MAROON}")
+    header_text = Text(" HEADROOM COMPRESSION DASHBOARD", style=f"bold {HEADER_FG} on {HEADER_BG}")
     layout["header"].update(Panel(Align.center(header_text, vertical="middle"), box=box.ROUNDED, border_style=RUST, style=ESPRESSO))
 
     # --- 2. KPI Row ---
@@ -124,16 +131,16 @@ def generate_dashboard():
     kpi_table.add_column(justify="center")
     
     kpi_table.add_row(
-        f"[bold {HARVEST}]{total_saved:,}[/]\n[dim {IVORY}]Tokens Saved (window)[/]\n[dim {IVORY}]lifetime {life_saved:,}[/]",
-        f"[bold {HARVEST}]${total_cost:.4f}[/]\n[dim {IVORY}]Cost Avoided (window)[/]\n[dim {IVORY}]lifetime ${life_cost:.4f}[/]",
-        f"[bold {HARVEST}]{len(events)}[/]\n[dim {IVORY}]Compressions (window)[/]\n[dim {IVORY}]lifetime {life_count:,}[/]"
+        f"[bold {HARVEST}]{total_saved:,}[/]\n[dim {TEXT_FG}]Tokens Saved (window)[/]\n[dim {TEXT_FG}]lifetime {life_saved:,}[/]",
+        f"[bold {HARVEST}]${total_cost:.4f}[/]\n[dim {TEXT_FG}]Cost Avoided (window)[/]\n[dim {TEXT_FG}]lifetime ${life_cost:.4f}[/]",
+        f"[bold {HARVEST}]{len(events)}[/]\n[dim {TEXT_FG}]Compressions (window)[/]\n[dim {TEXT_FG}]lifetime {life_count:,}[/]"
     )
-    layout["kpi"].update(Panel(kpi_table, title=f"[dim {IVORY}]cost figures are list-price ceilings · real saving likely lower[/]", box=box.ROUNDED, border_style=RUST, style=ESPRESSO))
+    layout["kpi"].update(Panel(kpi_table, title=f"[dim {TEXT_FG}]cost figures are list-price ceilings · real saving likely lower[/]", box=box.ROUNDED, border_style=RUST, style=ESPRESSO))
 
     # --- 3. Vertical Chart ---
     chart_panel = Panel(
         Align.center(make_vertical_chart(events), vertical="middle"),
-        title=f"[bold {IVORY}]Live Tokens Saved Per Call[/] [dim {IVORY}]{window_note(events, life_count)}[/]",
+        title=f"[bold {TEXT_FG}]Live Tokens Saved Per Call[/] [dim {TEXT_FG}]{window_note(events, life_count)}[/]",
         box=box.ROUNDED,
         border_style=HARVEST,
         style=ESPRESSO
@@ -143,7 +150,7 @@ def generate_dashboard():
     # --- 4. Footer Table ---
     table = Table(expand=True, box=box.SIMPLE, style=ESPRESSO)
     table.add_column("Time", style=RUST)
-    table.add_column("Model", style=MAROON)
+    table.add_column("Model", style=MODEL_FG)
     table.add_column("Saved", justify="right", style=HARVEST)
     
     # Show last 5 events in table
@@ -155,7 +162,7 @@ def generate_dashboard():
 
     layout["footer"].update(Panel(
         table, 
-        title=f"[bold {IVORY}]Latest Events[/]", 
+        title=f"[bold {TEXT_FG}]Latest Events[/]", 
         box=box.ROUNDED, 
         border_style=RUST, 
         style=ESPRESSO

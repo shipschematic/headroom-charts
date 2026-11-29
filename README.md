@@ -26,6 +26,16 @@ Requires Python 3.10+.
 
 Takes over the alternate screen, like `htop`. Ctrl-C restores your terminal.
 
+On a white or grey terminal theme, use `--theme light`:
+
+```bash
+headroom-charts --theme light
+```
+
+The default `dark` palette is unchanged and still the right choice for dark terminal
+themes. `theme.py` explains why the light variant darkens the foregrounds instead of
+painting dark panels.
+
 ## Running from a local checkout
 
 `uvx --from <path>` does **not** run your working tree. It builds a wheel from that
@@ -79,9 +89,10 @@ uv run mypy src
 uv run pytest -q
 ```
 
-`src/headroom_charts/app.py` is vendored from the original single-file script and its
-render is guarded by a byte-level golden test. Changing what the dashboard draws
-requires a recorded supersession — see SPEC §6.
+`src/headroom_charts/app.py` began as a verbatim copy of the original single-file
+script. Issue #5 added four theme role aliases; the default `dark` render is still
+guarded by a byte-level golden test. Changing the authorised frame requires a recorded
+supersession — see SPEC §6.
 
 Design and parity policy: [`docs/SPEC.md`](docs/SPEC.md),
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

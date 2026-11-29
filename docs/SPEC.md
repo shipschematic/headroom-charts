@@ -3,8 +3,10 @@
 Status: v1, describing shipped behaviour · Last updated: 2026-10-28
 
 **Source of truth is the code, not this document.** [`src/headroom_charts/app.py`](../src/headroom_charts/app.py)
-is the original `headroom-charts.py` verbatim; this file describes what that code
-does so a packaging change can be checked against it. It is not a wish list.
+began as a verbatim copy of `headroom-charts.py`. Issue #5 authorises four colour
+role aliases there; the default `dark` frame still matches the authorised baseline
+byte-for-byte. This file describes what the code does so a packaging change can be
+checked against it. It is not a wish list.
 
 ## 1. Purpose
 
@@ -119,14 +121,26 @@ Palette — 24-bit hex, from the original HTML mockup:
 `rich` maps these onto whatever colour system the terminal reports; verified to draw
 on `TERM=dumb`, `vt100` and `xterm-256color`.
 
+On a light backdrop, `--theme light` applies a second palette from `theme.py`. The
+panel `style` values above paint **foregrounds** (the spaces in panel borders), not
+background fills, so the ivories have nothing behind them on a white terminal; a
+rendered frame confirmed they were unreadable. The light variant therefore darkens
+the foreground roles to `#432818`, uses `#7A5410` for the accent, and puts dark text
+on an ivory header. The default palette and every authorised frame are unchanged;
+issue #5 records the decision, with before and after renders in `docs/evidence/`.
+Four role aliases (`TEXT_FG`, `HEADER_FG`, `HEADER_BG`, `MODEL_FG`) let the header
+background and the model column differ; their default values repeat the original
+hexes above.
+
 ## 4. Invocation
 
 ```
-headroom-charts
+headroom-charts [--theme dark|light]
 ```
 
-No options, matching the original script. Exits `0`, including on `Ctrl-C`, which the
-loop catches and passes.
+The installed command and `python -m headroom_charts` accept `--theme`; the root
+`headroom-charts.py` shim stays argument-free like the original script. `dark` is the
+default. Exits `0`, including on `Ctrl-C`, which the loop catches and passes.
 
 ## 5. Non-goals
 
@@ -160,6 +174,9 @@ The gate for every change to what the dashboard draws:
    frame for each gated log, writes it as `frame_<...>.vN.txt`, and records
    `authorized_by` and `date`. The superseded frame stays in the repo, so the verbatim
    behaviour remains attributable.
+
+The light variant from #5 is additive: no authorised frame changes, so no superseding
+baseline is due for it. Its decision and visual evidence live in `docs/evidence/`.
 
 An entry that supersedes the verbatim baseline without naming a decision is rejected
 by the gate rather than trusted, and a change with no new baseline still fails rule 4.

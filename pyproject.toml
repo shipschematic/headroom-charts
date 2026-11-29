@@ -43,8 +43,8 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
-# app.py is the original script verbatim. Packaging must not rewrite it, so the
-# vendored renderer is exempt from style rules that would force edits.
+# app.py is the vendored renderer. Packaging must not rewrite its style; #5 added
+# small theme aliases here, and the exemption covers only this pinned file.
 [tool.ruff.lint.per-file-ignores]
 "src/headroom_charts/app.py" = ["ALL"]
 

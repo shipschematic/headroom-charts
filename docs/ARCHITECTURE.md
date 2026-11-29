@@ -30,8 +30,9 @@ headroom-charts/
 ├── pyproject.toml
 ├── src/headroom_charts/
 │   ├── __init__.py               # __version__
-│   ├── app.py                    # THE ORIGINAL SCRIPT — verbatim until superseded
-│   ├── cli.py                    # main() -> app.run()
+│   ├── app.py                    # original rendering, plus theme role aliases
+│   ├── cli.py                    # main(argv) -> theme.set_theme() -> app.run()
+│   ├── theme.py                  # dark and light palettes
 │   └── __main__.py               # python -m headroom_charts
 └── tests/
     ├── data/events.jsonl         # 6-event fixture: below the window
@@ -47,20 +48,28 @@ headroom-charts/
     ├── test_fidelity_gate.py     # the gate itself, including that it bites
     ├── test_kpi_scoping.py       # window sums and lifetime anchors, separately labelled
     ├── test_parity.py            # palette, constants, entry points, live loop
+    ├── test_theme.py             # --theme flag and rendered contrast
     └── test_window_provenance.py # the screen says which events it sums
 ```
 
-Four files of substance in `src/`, and `app.py` is the only one that contains program logic.
+Five files of substance in `src/`, and `app.py` is the only one that contains program logic.
 
 ## 3. Parity policy
 
 The job was distribution, not redesign. Three rules keep that true:
 
-**One implementation.** `app.py` holds the original code, and every entry point —
-the root script, the `headroom-charts` console command, and `python -m
-headroom_charts` — routes to the same `app.run`. There is no second copy to drift.
+**One implementation.** `app.py` holds the original renderer plus the four theme role
+aliases authorised by #5, and every entry point — the root script, the
+`headroom-charts` console command, and `python -m headroom_charts` — routes to the
+same `app.run`. There is no second copy to drift.
 `test_console_script_and_root_script_share_one_implementation` asserts the three
 resolve to the identical function object.
+
+**Role aliases, not a new default frame.** Issue #5 added four colour roles so the
+header background and the model column can be coloured apart on light terminals.
+Their default values repeat the original hexes, so `dark` still draws the authorised
+frame byte-for-byte. The theme is applied to the renderer module before `run()`, so
+`app.py` holds one rendering path for both palettes.
 
 **Byte-level golden.** [`tests/golden/frame_100x30.txt`](../tests/golden/frame_100x30.txt)
 was captured by running the *original* [`headroom-charts.py` at `778c6ab`](https://github.com/shipblueprint/headroom-charts/blob/778c6ab/headroom-charts.py)
@@ -69,9 +78,10 @@ Verified to bite: setting `CHART_HEIGHT = 8`, or changing one palette hex, fails
 
 **No autoformatting the renderer.** `app.py` is excluded from ruff lint and format,
 and from mypy, in `pyproject.toml`. The original has long lines and an unused
-`deque` import; rewriting those is a change to the file we promise is verbatim, and
-formatting is how behaviour changes sneak in. Style debt is quarantined to one
-commented exemption rather than spread through edits.
+`deque` import; rewriting those would churn the file whose default output is pinned
+by the golden frames, and formatting is how behaviour changes sneak in. The #5 role
+aliases follow the surrounding style rather than triggering a rewrite. Style debt is
+quarantined to one commented exemption rather than spread through edits.
 
 **Supersession, once a decision exists.** Those three rules made the frame frozen,
 which was right while packaging was the only job and wrong afterwards: it left the
