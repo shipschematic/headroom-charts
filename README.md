@@ -15,13 +15,13 @@ saved, cost avoided, one bar per compression, and the latest events.
 Install a tagged GitHub Release wheel. No Python package index is involved:
 
 ```bash
-uvx --from https://github.com/shipschematic/headroom-charts/releases/download/v1.0.0/headroom_charts-1.0.0-py3-none-any.whl headroom-charts
+uvx --from https://github.com/shipschematic/headroom-charts/releases/download/v1.0.1/headroom_charts-1.0.1-py3-none-any.whl headroom-charts
 ```
 
 Or install once and get a command on your `PATH`:
 
 ```bash
-uv tool install --from https://github.com/shipschematic/headroom-charts/releases/download/v1.0.0/headroom_charts-1.0.0-py3-none-any.whl headroom-charts
+uv tool install --from https://github.com/shipschematic/headroom-charts/releases/download/v1.0.1/headroom_charts-1.0.1-py3-none-any.whl headroom-charts
 headroom-charts
 ```
 

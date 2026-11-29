@@ -19,7 +19,7 @@ runtime. The dependency graph is one library deep. Users install from the GitHub
 A binary is a second artifact over the same source, not an alternative to the
 package — so the package comes first either way.
 
-The tag `v1.0.0` names the release. Its wheel, sdist and standalone binaries are the
+The tag `v1.0.1` names the release. Its wheel, sdist and standalone binaries are the
 install sources; no package index is involved.
 
 ## 2. Layout
@@ -209,5 +209,5 @@ tag v*    → CI: smoke-test --once --demo + attach wheel/sdist to the GitHub Re
 
 GitHub Releases are the only distribution channel. `release.yml` attaches only
 `dist/*.whl` and `dist/*.tar.gz`: a generic `dist/*` glob also uploads the one-byte
-`dist/.gitignore` that `uv build` creates. Tag `v1.0.0` is the version truth. Homebrew,
+`dist/.gitignore` that `uv build` creates. Tag `v1.0.1` is the version truth. Homebrew,
 AUR and any package index remain out of scope.
