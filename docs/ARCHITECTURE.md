@@ -1,26 +1,26 @@
 # headroom-charts — Packaging Architecture
 
-Status: v1 · Last updated: 2026-10-28
+Status: v1 · Last updated: 2026-11-29
 
 ## 1. The packaging decision
 
-**PyPI, not npm.** The tool is ~150 lines of Python on one dependency, `rich`.
+**Python package, not npm.** The tool is a short Python app on one dependency, `rich`.
 Shipping it through npm would mean rewriting every panel, table and bar in `ink` or
 `blessed` — discarding working code, and still leaving the npm user without a Python
-runtime. The dependency graph is one library deep; PyPI is its native home.
+runtime. The dependency graph is one library deep. Users install from the GitHub Release.
 
 | Route | Install UX | Cost | Verdict |
 |---|---|---|---|
-| **PyPI** + `pipx`/`uvx` | `uvx headroom-charts` | near zero | **Taken.** Isolated env, global command, no damage to system Python |
-| Standalone binary per OS/arch (PyInstaller) | one file from a GitHub Release | CI matrix, ~30MB artifacts, no auto-update | Deferred to issue #7; only worth it if users genuinely lack Python |
+| **GitHub Release wheel** + `uvx`/`uv tool` | install from the tagged wheel URL | near zero | **Taken.** Isolated env, global command, no package index needed |
+| Standalone binary per OS/arch (PyInstaller) | one file from a GitHub Release | CI matrix, ~30MB artifacts, no auto-update | Shipped by #7; four targets, attached to the Release |
 | npm wrapping a wheel | `npm i -g` | a shim that solves nothing | Rejected |
 | Homebrew tap / AUR | `brew install` | a formula to maintain per release | Optional later |
 
 A binary is a second artifact over the same source, not an alternative to the
 package — so the package comes first either way.
 
-`headroom-charts` and `headroom-tui` were unclaimed on PyPI as of 2026-10-28;
-`headroom` itself is taken, so the distribution name needs a suffix.
+The tag `v1.0.0` names the release. Its wheel, sdist and standalone binaries are the
+install sources; no package index is involved.
 
 ## 2. Layout
 
@@ -30,8 +30,10 @@ headroom-charts/
 ├── pyproject.toml
 ├── src/headroom_charts/
 │   ├── __init__.py               # __version__
-│   ├── app.py                    # original rendering, theme role aliases, settings and bounded tail
+│   ├── app.py                    # original rendering, theme role aliases, settings and bounded window read
 │   ├── cli.py                    # main(argv) -> theme.set_theme() -> app.configure() -> app.run()
+│   ├── demo.py                   # bundled events for --demo
+│   ├── lifetime.py               # full-ledger lifetime totals with headroom rules
 │   ├── theme.py                  # dark and light palettes
 │   └── __main__.py               # python -m headroom_charts
 └── tests/
@@ -50,22 +52,28 @@ headroom-charts/
     ├── test_cost_caveat.py       # the cost figure is caveated, not recalculated
     ├── test_fidelity_gate.py     # the gate itself, including that it bites
     ├── test_kpi_scoping.py       # window sums and lifetime anchors, separately labelled
+    ├── test_lifetime_totals.py   # lifetime totals match headroom savings
+    ├── test_once_demo.py         # --once --demo renders without a log or TTY
     ├── test_parity.py            # palette, constants, entry points, live loop
+    ├── test_readme_screenshot.py # screenshot asset is shown at the top of README
+    ├── test_release_workflow.py  # GitHub-only release attaches wheel and sdist
     ├── test_theme.py             # --theme flag and rendered contrast
     ├── test_time_axis.py         # HH:MM labels stay readable across an hour
     └── test_window_provenance.py # the screen says which events it sums
 ```
 
-Five files of substance in `src/`, and `app.py` is the only one that contains program logic.
+Six files of substance in `src/`. `app.py` holds the only renderer; `lifetime.py` holds
+the separate totals path.
 
 ## 3. Parity policy
 
 The job was distribution, not redesign. Three rules keep that true:
 
-**One implementation.** `app.py` holds the original renderer, the four theme role
-aliases authorised by #5 and the settings and bounded tail from #9, and every entry point — the root script, the
+**One renderer.** `app.py` holds the original renderer, the four theme role
+aliases authorised by #5 and the settings and bounded window read from #9, and every entry point — the root script, the
 `headroom-charts` console command, and `python -m headroom_charts` — routes to the
-same `app.run`. There is no second copy to drift.
+same `app.run`. There is no second copy of the renderer to drift. `lifetime.py` is a
+totals helper, not a second renderer.
 `test_console_script_and_root_script_share_one_implementation` asserts the three
 resolve to the identical function object.
 
@@ -82,11 +90,15 @@ Verified to bite: setting `CHART_HEIGHT = 8`, or changing one palette hex, fails
 
 **More fields, still one renderer.** #6 reads `before`, `after`, `client` and
 `saved_tool_schema` off the same dicts `get_events()` already returns; there is no
-`Event` dataclass or second parser. `optional_number`, `number_field` and
-`text_field` give each new field the same fallback a missing key already got, so one
-malformed value cannot break a repaint. `after` is displayed, not used to rebuild a
-missing `saved`: the footer, KPI and bars must never disagree. The new footer columns
-are recorded as `v6` below.
+`Event` dataclass. `optional_number`, `number_field` and `text_field` give each new
+field the same fallback a missing key already got, so one malformed value cannot break
+a repaint. `after` is displayed, not used to rebuild a missing `saved`: the footer,
+KPI and bars must never disagree. The new footer columns are recorded as `v6` below.
+`lifetime.py` parses the same JSONL a second time only for lifetime totals. It follows
+`headroom savings`: skip lines with invalid timestamps, coerce wrong types to the same
+fallback, drop events older than 30 days, and skip events with no saving but a
+`new_input` count. A UTF-8 decode failure discards the whole ledger, as in `headroom`,
+while the window and footer use the bounded tail and keep #6's lenient fallbacks.
 
 **No autoformatting the renderer.** `app.py` is excluded from ruff lint and format,
 and from mypy, in `pyproject.toml`. The original has long lines and an unused
@@ -164,11 +176,12 @@ are closed by #8: the golden change was accepted over a flag, and `v7` records i
    rows before its two axis rows. `v7` frames authorise the new default.
 3. **Whole-file read and parse every second — fixed by #9.** The original log was read
    top to bottom and every line became a dict once per repaint. Correct, but cost grew
-   with file size — and #11 removed the last-100 cap, so the retained list was the whole
-   log, because the lifetime anchor needed every event. #9 reads only the last
-   `TAIL_BYTES = 1 MiB` in binary, discards a first-line fragment when the window cuts a
-   line, and skips bad JSON. Both gated fixtures fit inside the tail, so their frames
-   are byte-identical and no new baseline is due.
+   with file size. #9 reads only the last `TAIL_BYTES = 1 MiB` in binary for the window
+   and footer, discards a first-line fragment when the window cuts a line, and skips
+   bad JSON. Both gated fixtures fit inside the tail, so their frames are byte-identical
+   and no new baseline is due. Lifetime totals now stream the full ledger with constant
+   memory and cache the result until the file state or 30-day cutoff changes, so the
+   cost of a repaint stays bounded by the new events plus the cached total.
 4. **Low savings render as no bar at all.** `int((val / max_val) * 10)` truncates, so
    any event under 5% of the window peak disappears. Issue #9.
 5. **Nothing is configurable — fixed by #9.** Path, `MAX_BARS`, `CHART_HEIGHT` and the
@@ -190,9 +203,11 @@ are closed by #8: the golden change was accepted over a flag, and `v7` records i
 
 ```
 push main → CI: ruff, mypy, pytest (parity), uv build, twine check
-tag v*    → CI: uv publish to PyPI + attach sdist/wheel to the GitHub Release
+tag v*    → CI: smoke-test --once --demo + attach wheel/sdist to the GitHub Release
+          → CI: build four PyInstaller binaries and attach them to the same Release
 ```
 
-PyPI credentials should be trusted publishing (OIDC), scoped to this project — not a
-long-lived token in repo secrets. Publishing is issue #2 and needs a human: PyPI
-releases are effectively immutable, so a botched `0.1.0` can only be skipped over.
+GitHub Releases are the only distribution channel. `release.yml` attaches only
+`dist/*.whl` and `dist/*.tar.gz`: a generic `dist/*` glob also uploads the one-byte
+`dist/.gitignore` that `uv build` creates. Tag `v1.0.0` is the version truth. Homebrew,
+AUR and any package index remain out of scope.

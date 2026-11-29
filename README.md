@@ -67,8 +67,10 @@ headroom-charts --once --demo
 
 `--once --demo` prints a frame without taking over the terminal or reading the log.
 It is what the release smoke test runs. `--demo` takes precedence over `--file`.
-Each live repaint reads only the last 1 MiB of the chosen log. A partial line at the
-window's left edge is discarded. The root `headroom-charts.py` shim stays argument-free.
+Each live repaint reads only the last 1 MiB of the chosen log for the window and footer.
+A partial line at the window's left edge is discarded. The lifetime KPI streams the full
+log, keeps events from the last 30 days, and matches `headroom savings --json`. The root
+`headroom-charts.py` shim stays argument-free.
 
 ## Running from a local checkout
 
@@ -100,11 +102,13 @@ Three KPIs, a bar chart, and the latest events:
 ╭─ Latest Events ───────────────────────────────────────────────────────╮
 ```
 
-Big numbers cover the last 20 events. The `lifetime` line sums the bounded tail read on
-the last repaint (1 MiB by default), which matches `headroom`'s own summary for logs
-inside that window. The chart title states which events are in the window; a window
-crossing midnight names the day on each end. Chart labels show `HH:MM` every second bar,
-so an hour change stays readable.
+Big numbers cover the last 20 events. The `lifetime` line sums the whole log with
+`headroom`'s rules: events older than 30 days are excluded, and events with no saving
+but a new-input count are not compressions. The frozen `--demo` sample uses its own
+event date as the clock, so its lifetime line shows all six sample events. The chart
+title states which events are in the window; a window crossing midnight names the day
+on each end. Chart labels show `HH:MM` every second bar, so an hour change stays
+readable.
 
 The footer holds the five most recent events and adds `Client`, `After`, `Ratio` and
 `Schema` to `Time │ Model │ Saved`. `Ratio` is `saved / before` per event. A missing or
@@ -116,7 +120,8 @@ row. Cost figures are list-price ceilings, so the real saving is likely lower.
 Reads `ts`, `model`, `saved`, `cost_usd`, `before`, `after`, `client` and
 `saved_tool_schema` from each line of `~/.headroom/savings_events.jsonl`. Bad lines
 are skipped. A bad value in `saved`, `before`, `after`, `client` or `saved_tool_schema`
-falls back like a missing one.
+falls back like a missing one. The lifetime KPI is stricter: it discards the ledger on
+a UTF-8 decode error so its totals match `headroom savings`.
 
 ## Development
 

@@ -49,12 +49,20 @@ Tolerated input:
   so a bad `before` or `client` cannot break a repaint. `Ratio` shows `—` when `before` or `saved` is not usable; a missing
   `saved` is never rebuilt from `before - after`, so the footer cannot claim a saving
   the KPI and bars omit.
-- Only the last `TAIL_BYTES = 1 MiB` is read per repaint. When the window starts
-  mid-line, that first fragment is discarded. The last `MAX_BARS = 20` events are
-  plotted and summed as the window; the rest of the tail feeds the lifetime anchor and
-  the window provenance. #9 replaced the original whole-file read with this bounded
-  tail; both gated fixtures fit inside it, so their frames are unchanged. On a log
-  larger than the tail, the lifetime anchor covers the tail, not the whole file.
+- Only the last `TAIL_BYTES = 1 MiB` is read per repaint for the window. When the
+  window starts mid-line, that first fragment is discarded. The last `MAX_BARS = 20`
+  events are plotted and summed as the window; the rest of the tail supplies window
+  provenance. #9 replaced the original whole-file read with this bounded tail; both
+  gated fixtures fit inside it, so their frames are unchanged.
+- The `lifetime` anchor is separate. It streams the full JSONL ledger with constant
+  memory and applies `headroom savings` event rules: valid timestamp, 30-day
+  retention, non-negative `saved`/`before`/`cost`, no call for denominator-only rows.
+  Falsy token fields such as `new_input: ""` count as present zero values, as in
+  `headroom`. Unlike the repaint path, a UTF-8 decode failure discards the whole
+  lifetime ledger, and universal newlines split records, both matching `headroom`.
+  Totals are cached by file state and clock, and stay valid only until the oldest
+  retained event leaves the 30-day window. This makes the lifetime KPI match
+  `headroom savings` on logs larger than the tail.
 
 ## 3. Interface
 

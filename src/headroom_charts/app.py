@@ -3,6 +3,7 @@ import os
 from collections import deque
 from headroom_charts.demo import demo_events
 from headroom_charts.keyboard import QuitKey
+from headroom_charts.lifetime import lifetime_totals, totals_from_events
 from rich.console import Console
 from rich.live import Live
 from rich.table import Table
@@ -41,6 +42,8 @@ TAIL_BYTES = 1024 * 1024 # Bounded tail: one MiB of the log, not the whole file
 
 # --demo swaps the file for bundled events. None keeps the viewer reading the log.
 _DEMO_EVENTS = None
+# Tests freeze this clock so old gated fixtures keep their lifetime anchor.
+LIFETIME_NOW = None
 
 def use_demo_events():
     """Draw the bundled sample instead of the log, with no file access."""
@@ -239,11 +242,16 @@ def generate_dashboard():
 
     total_saved = sum(number_field(e, "saved") for e in events)
     total_cost = sum(e.get("cost_usd", 0.0) for e in events)
-    # The window can shrink when a large event rolls off the left edge. These are the
-    # figures that only ever grow, so a fall on the top line is visibly a window effect.
-    life_saved = sum(number_field(e, "saved") for e in all_events)
-    life_cost = sum(e.get("cost_usd", 0.0) for e in all_events)
-    life_count = len(all_events)
+    # The window can shrink when a large event rolls off the left edge. Lifetime
+    # figures come from the whole ledger, read with headroom's event rules, so
+    # they match `headroom savings` instead of the bounded tail used for repaint.
+    if _DEMO_EVENTS is not None:
+        totals = totals_from_events(_DEMO_EVENTS)
+    else:
+        totals = lifetime_totals(SAVINGS_FILE, now=LIFETIME_NOW)
+    life_saved = totals.tokens_saved
+    life_cost = totals.cost_usd
+    life_count = totals.calls
     
     # --- 1. Header ---
     header_text = Text(" HEADROOM COMPRESSION DASHBOARD", style=f"bold {HEADER_FG} on {HEADER_BG}")

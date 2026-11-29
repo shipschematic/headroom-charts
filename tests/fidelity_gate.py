@@ -18,7 +18,7 @@ import pathlib
 
 from rich.console import Console
 
-from headroom_charts import app
+from headroom_charts import app, lifetime
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "tests" / "golden" / "baselines.json"
@@ -76,13 +76,18 @@ def render_text(log_path: pathlib.Path, width: int = 100, height: int = 30) -> s
 
 
 def _render(console: Console, log_path: pathlib.Path) -> str:
-    original = app.SAVINGS_FILE
+    original_path = app.SAVINGS_FILE
+    original_clock = app.LIFETIME_NOW
     app.SAVINGS_FILE = str(log_path)
+    # Fixtures are dated; freeze the reference clock so headroom's 30-day rule
+    # keeps the lifetime anchor the baseline captured instead of dropping it.
+    app.LIFETIME_NOW = lifetime.newest_timestamp(str(log_path))
     try:
         with console.capture() as capture:
             console.print(app.generate_dashboard())
     finally:
-        app.SAVINGS_FILE = original
+        app.SAVINGS_FILE = original_path
+        app.LIFETIME_NOW = original_clock
     return capture.get()
 
 
