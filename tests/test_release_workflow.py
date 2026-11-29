@@ -15,4 +15,7 @@ def test_release_workflow_attaches_assets_without_index_publishing() -> None:
     assert "pypi" not in lowered
     assert "id-token" not in lowered
     assert "softprops/action-gh-release" in text
+    assert "dist/*.whl" in text
+    assert "dist/*.tar.gz" in text
+    assert "files: dist/*" not in text
     assert "--once --demo" in text
