@@ -76,8 +76,7 @@ def test_missing_or_malformed_fields_do_not_break_the_frame(tmp_path: pathlib.Pa
         '{"ts":"2026-10-28T09:01:00+00:00","before":"oops","saved":1000,'
         '"client":17,"saved_tool_schema":"n/a"}',
         '{"ts":"2026-10-28T09:02:00+00:00","before":10000,"after":8000}',
-        '{"ts":"2026-10-28T09:03:00+00:00","before":10000,"after":8000,'
-        '"saved":"oops"}',
+        '{"ts":"2026-10-28T09:03:00+00:00","before":10000,"after":8000,"saved":"oops"}',
     )
 
     frame = fidelity_gate.render_text(log)

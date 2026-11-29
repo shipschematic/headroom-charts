@@ -130,8 +130,7 @@ def test_interval_setting_changes_the_repaint_wait(monkeypatch: pytest.MonkeyPat
 
 def log_of_events(path: pathlib.Path, count: int) -> list[str]:
     lines = [
-        json.dumps({"ts": f"2026-10-27T09:{i:02d}:00+00:00", "saved": i})
-        for i in range(count)
+        json.dumps({"ts": f"2026-10-27T09:{i:02d}:00+00:00", "saved": i}) for i in range(count)
     ]
     path.write_text("\n".join(lines) + "\n")
     return lines
@@ -142,9 +141,7 @@ def test_get_events_reads_only_a_bounded_tail(
 ) -> None:
     path = tmp_path / "events.jsonl"
     lines = log_of_events(path, 20)
-    monkeypatch.setattr(
-        app, "TAIL_BYTES", sum(len(line.encode()) + 1 for line in lines[-3:])
-    )
+    monkeypatch.setattr(app, "TAIL_BYTES", sum(len(line.encode()) + 1 for line in lines[-3:]))
 
     events = app.get_events(str(path))
 
@@ -167,9 +164,7 @@ def test_get_events_discards_a_partial_first_line(
 
 def test_get_events_skips_bad_lines_and_missing_file(tmp_path: pathlib.Path) -> None:
     path = tmp_path / "events.jsonl"
-    path.write_text(
-        'not json\n42\n{"ts": "2026-10-27T09:00:00+00:00", "saved": 42}\n'
-    )
+    path.write_text('not json\n42\n{"ts": "2026-10-27T09:00:00+00:00", "saved": 42}\n')
 
     assert [event["saved"] for event in app.get_events(str(path))] == [42]
     assert app.get_events(str(tmp_path / "absent.jsonl")) == []
