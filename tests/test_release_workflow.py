@@ -1,0 +1,18 @@
+"""The GitHub Release is the only distribution channel."""
+
+from __future__ import annotations
+
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def test_release_workflow_attaches_assets_without_index_publishing() -> None:
+    text = (ROOT / ".github/workflows/release.yml").read_text()
+    lowered = text.lower()
+
+    assert "uv publish" not in lowered
+    assert "pypi" not in lowered
+    assert "id-token" not in lowered
+    assert "softprops/action-gh-release" in text
+    assert "--once --demo" in text

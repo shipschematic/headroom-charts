@@ -7,21 +7,27 @@ saved, cost avoided, one bar per compression, and the latest events.
 
 ## Run it
 
-From GitHub, no install step:
+Install a tagged GitHub Release wheel. No Python package index is involved:
+
+```bash
+uvx --from https://github.com/shipschematic/headroom-charts/releases/download/v1.0.0/headroom_charts-1.0.0-py3-none-any.whl headroom-charts
+```
+
+Or install once and get a command on your `PATH`:
+
+```bash
+uv tool install --from https://github.com/shipschematic/headroom-charts/releases/download/v1.0.0/headroom_charts-1.0.0-py3-none-any.whl headroom-charts
+headroom-charts
+```
+
+To follow the latest code on `main` instead of a release:
 
 ```bash
 uvx --from git+https://github.com/shipschematic/headroom-charts headroom-charts
 ```
 
-Or install it once and get a real binary on your `PATH`:
-
-```bash
-uv tool install --from git+https://github.com/shipschematic/headroom-charts headroom-charts
-headroom-charts
-```
-
-Once it is on PyPI, `uvx headroom-charts` works too — it is not published yet.
-Requires Python 3.10+.
+Without Python, download the matching `headroom-charts-*` binary from the GitHub
+Release page and run it directly. Python installs require 3.10+.
 
 Takes over the alternate screen, like `htop`. Ctrl-C restores your terminal.
 
