@@ -21,3 +21,8 @@ htmlcov/
 .idea/
 .vscode/
 .DS_Store
+
+# Local-only artifacts
+.codegraph/
+.layout/
+screenshoot.png
