@@ -37,11 +37,12 @@ painting dark panels.
 
 ## Options
 
-All four settings are optional; defaults keep the original palette and window sizes,
-with #8's fitted footer and axis.
+All settings are optional; defaults keep the original palette and window sizes,
+with the fitted footer and axis.
 
 ```bash
 headroom-charts --file /tmp/events.jsonl --bars 12 --height 8 --interval 0.5
+headroom-charts --once --demo
 ```
 
 | Flag | Default | Effect |
@@ -50,8 +51,12 @@ headroom-charts --file /tmp/events.jsonl --bars 12 --height 8 --interval 0.5
 | `--bars N` | `20` | events in the plotted window |
 | `--height N` | `10` | chart rows |
 | `--interval SECS` | `1.0` | seconds between repaints |
+| `--once` | off | draw one frame to stdout and exit |
+| `--demo` | off | draw bundled sample events instead of the log |
 
-Each repaint reads only the last 1 MiB of the chosen log. A partial line at the
+`--once --demo` prints a frame without taking over the terminal or reading the log.
+It is what the release smoke test runs. `--demo` takes precedence over `--file`.
+Each live repaint reads only the last 1 MiB of the chosen log. A partial line at the
 window's left edge is discarded. The root `headroom-charts.py` shim stays argument-free.
 
 ## Running from a local checkout

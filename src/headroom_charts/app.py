@@ -1,7 +1,9 @@
 import json
 import os
 from collections import deque
+from headroom_charts.demo import demo_events
 from headroom_charts.keyboard import QuitKey
+from rich.console import Console
 from rich.live import Live
 from rich.table import Table
 from rich.panel import Panel
@@ -33,6 +35,14 @@ FOOTER_CHROME_ROWS = 5 # Panel edge, blank edge row, header, separator, panel ed
 INTERVAL = 1.0 # Seconds between repaints
 TAIL_BYTES = 1024 * 1024 # Bounded tail: one MiB of the log, not the whole file
 
+# --demo swaps the file for bundled events. None keeps the viewer reading the log.
+_DEMO_EVENTS = None
+
+def use_demo_events():
+    """Draw the bundled sample instead of the log, with no file access."""
+    global _DEMO_EVENTS
+    _DEMO_EVENTS = demo_events()
+
 def configure(path=None, bars=None, height=None, interval=None):
     # Settings land on the renderer module, like the theme roles do, so every entry
     # point keeps sharing one drawing path and the default frame stays byte-identical.
@@ -50,6 +60,8 @@ def get_events(path=None):
     # Read the last TAIL_BYTES only: the log grows without bound, but a repaint needs
     # neither its head nor a whole-file read. The caller takes the last MAX_BARS for the
     # window and keeps the rest of the tail for the lifetime anchor.
+    if _DEMO_EVENTS is not None:
+        return [dict(event) for event in _DEMO_EVENTS]
     source = SAVINGS_FILE if path is None else path
     events = []
     if not os.path.exists(source):
@@ -262,6 +274,16 @@ def generate_dashboard():
     ))
 
     return layout
+
+def render_once(console=None):
+    """Draw one frame to stdout without entering the alternate screen.
+
+    Used by ``--once`` so a wheel can be smoke-tested on a machine with no TTY
+    and no events log. The rendered layout is the same one `run()` repaints.
+    """
+    if console is None:
+        console = Console()
+    console.print(generate_dashboard())
 
 def run():
     # screen=True makes it take over the terminal like htop/Sleev

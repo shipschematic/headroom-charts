@@ -37,8 +37,9 @@ jobs:
         run: |
           uv venv /tmp/headroom-smoke
           uv pip install --python /tmp/headroom-smoke/bin/python dist/*.whl
-          /tmp/headroom-smoke/bin/python -c 'from headroom_charts.cli import main; assert callable(main)'
           test -x /tmp/headroom-smoke/bin/headroom-charts
+          /tmp/headroom-smoke/bin/headroom-charts --once --demo | tee /tmp/headroom-smoke/frame.txt
+          grep -q 'HEADROOM COMPRESSION DASHBOARD' /tmp/headroom-smoke/frame.txt
 
       - name: Publish to PyPI with OIDC
         run: uv publish --trusted-publishing always dist/*

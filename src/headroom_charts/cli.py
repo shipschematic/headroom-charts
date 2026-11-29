@@ -2,7 +2,7 @@ import argparse
 import math
 
 from headroom_charts import app, theme
-from headroom_charts.app import configure, run
+from headroom_charts.app import configure, render_once, run
 
 
 def positive_int(value: str) -> int:
@@ -50,10 +50,25 @@ def main(argv: list[str] | None = None) -> None:
         default=app.INTERVAL,
         help=f"seconds between repaints (default: {app.INTERVAL})",
     )
+    parser.add_argument(
+        "--once",
+        action="store_true",
+        help="draw one frame to stdout and exit, without taking over the terminal",
+    )
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="draw bundled sample events instead of reading the events log",
+    )
     args = parser.parse_args(argv)
     theme.set_theme(args.theme)
+    if args.demo:
+        app.use_demo_events()
     configure(path=args.file, bars=args.bars, height=args.height, interval=args.interval)
-    run()
+    if args.once:
+        render_once()
+    else:
+        run()
 
 
 if __name__ == "__main__":
