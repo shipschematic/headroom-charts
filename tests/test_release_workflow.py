@@ -19,3 +19,12 @@ def test_release_workflow_attaches_assets_without_index_publishing() -> None:
     assert "dist/*.tar.gz" in text
     assert "files: dist/*" not in text
     assert "--once --demo" in text
+
+
+def test_binaries_workflow_uses_supported_macos_runners() -> None:
+    text = (ROOT / ".github/workflows/binaries.yml").read_text()
+
+    assert "macos-14" not in text
+    assert "macos-13" not in text
+    assert "os: macos-15" in text
+    assert "os: macos-15-intel" in text
